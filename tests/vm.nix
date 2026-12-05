@@ -1,0 +1,93 @@
+{ pkgs }:
+let
+  packages = import ../nix/packages.nix { inherit pkgs; };
+in pkgs.testers.runNixOSTest {
+  name = "strata-hyprland";
+  nodes.machine = { pkgs, ... }: {
+    users.users.tester = { isNormalUser = true; uid = 1000; extraGroups = [ "video" "input" ]; };
+    services.getty.autologinUser = "tester";
+    hardware.graphics.enable = true;
+    fonts.packages = [ pkgs.dejavu_fonts ];
+    environment.systemPackages = [ pkgs.hyprland pkgs.foot pkgs.jq packages.strata ];
+    environment.etc."strata-test/hypr/hyprland.lua".text = ''
+      hl.config({ cursor = { no_hardware_cursors = true }, general = { gaps_out = 8 } })
+      dofile("${../core/workspaces.lua}")(hl, { grid = true })
+      dofile("${../layouts/rice.lua}")(hl, "${../layouts/layout.lua}", "dwindle")
+    '';
+    virtualisation.qemu.options = [ "-vga none" "-device virtio-gpu-pci" ];
+    virtualisation.memorySize = 3072;
+    virtualisation.cores = 2;
+  };
+  testScript = ''
+    import json, shlex
+    start_all()
+    machine.wait_for_unit("multi-user.target")
+    machine.wait_until_tty_matches("1", "tester\\@machine")
+    machine.send_chars("env XDG_CONFIG_HOME=/etc/strata-test LIBGL_ALWAYS_SOFTWARE=1 Hyprland > /tmp/hypr.log 2>&1\n")
+    machine.wait_until_succeeds("ls /run/user/1000/hypr/*/.socket2.sock", timeout=180)
+    sig = machine.succeed("ls /run/user/1000/hypr").strip()
+    def cmd(s):
+        return "su - tester -c " + shlex.quote(f"XDG_RUNTIME_DIR=/run/user/1000 HYPRLAND_INSTANCE_SIGNATURE={sig} " + s)
+    def run(s):
+        return machine.succeed(cmd(s))
+    def wait(s):
+        try:
+            machine.wait_until_succeeds(cmd(s), timeout=90)
+        except Exception:
+            print(machine.execute("tail -100 /tmp/hypr.log")[1])
+            print(machine.execute(cmd("hyprctl clients -j"))[1])
+            raise
+    def dispatch(s):
+        run("hyprctl dispatch " + shlex.quote(s))
+    def check(query, expression):
+        wait("hyprctl " + query + " -j | jq -e " + shlex.quote(expression))
+    def active(primary, special):
+        check("monitors", f'any(.[]; .focused and .activeWorkspace.name == "{primary}" and .specialWorkspace.name == "{special}")')
+    with subtest("real compositor loads core"):
+        check("monitors", "length >= 1")
+        assert not run("hyprctl configerrors").strip()
+        bindings = json.loads(run("hyprctl binds -j"))
+        assert any(b.get("key","").upper()=="V" for b in bindings)
+    with subtest("seed real clients into independent contexts"):
+        dispatch('hl.dsp.focus({ workspace = 1 })')
+        dispatch('hl.dsp.exec_cmd("foot --app-id=primary-a")')
+        dispatch('hl.dsp.exec_cmd("foot --app-id=primary-b")')
+        dispatch('hl.dsp.exec_cmd("foot --app-id=overlay-music", { workspace = "special:music silent" })')
+        dispatch('hl.dsp.exec_cmd("foot --app-id=overlay-notes", { workspace = "special:notes silent" })')
+        check("clients", 'length == 4')
+        check("clients", '([.[] | select(.workspace.name == "1" and (.floating|not))] | length)==2')
+    with subtest("overlay toggle and replacement preserve membership"):
+        active("1","")
+        run("layer-toggle music")
+        active("1","special:music")
+        run("layer-toggle music")
+        active("1","")
+        run("layer-toggle notes")
+        active("1","special:notes")
+        run("layer-cycle next")
+        # Empty terminal may not be materialized; use direct toggle for seeded overlays.
+        dispatch('hl.dsp.focus({ workspace = "special:music" })')
+        active("1","special:music")
+        check("clients", '([.[] | select(.workspace.name == "1")] | length)==2')
+        run("layer-toggle music")
+        active("1","")
+    with subtest("floating is reversible"):
+        dispatch('hl.dsp.window.float({ action = "toggle" })')
+        check("activewindow", ".floating == true")
+        dispatch('hl.dsp.window.float({ action = "toggle" })')
+        check("activewindow", ".floating == false")
+    with subtest("grid apply and reset on real windows"):
+        run("hypr-layout '1 2'")
+        check("workspaces", 'any(.[]; .name=="1" and .tiledLayout=="lua:rice")')
+        check("clients", '([.[] | select(.workspace.name=="1") | .size[0]] | max) > 1.5 * ([.[] | select(.workspace.name=="1") | .size[0]] | min)')
+        run("hypr-layout reset")
+        check("workspaces", 'any(.[]; .name=="1" and .tiledLayout=="dwindle")')
+    with subtest("primary switching preserves window membership"):
+        dispatch('hl.dsp.focus({ workspace = 2 })')
+        active("2","")
+        dispatch('hl.dsp.focus({ workspace = 1 })')
+        active("1","")
+        check("clients", '([.[] | select(.workspace.name=="1")] | length)==2')
+    machine.screenshot("strata-final")
+  '';
+}

@@ -61,3 +61,11 @@ Lua options: primary_count (1–9), tags (up to nine unique names), mod, primary
 - [Interaction model](docs/interaction-model.md).
 
 Derived from [homelab/hypr-rice](https://github.com/phibkro/homelab/tree/main/src/users/nori/programs/desktop/hypr-rice). This initial extraction is not yet verified against a live compositor. Session restoration, application launchers, notification styling, and personal hardware settings are not part of the initial core. No license has been selected yet.
+
+## Design and verification
+
+- [Design rationale and desktop comparisons](docs/design.md)
+- [Verification strategy](docs/testing.md)
+- [Unified layout language proposal (not implemented)](docs/layout-language.md)
+
+Run `bash tests/run.sh` with Lua, Bash, jq, GNU awk and Python installed, or `nix build .#checks.x86_64-linux.unit`. The real compositor test runs in a disposable VM with `nix build -L .#checks.x86_64-linux.vm`.
