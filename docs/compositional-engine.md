@@ -35,3 +35,7 @@ The experimental provider exposes begin, preview and cancel through strata_inter
 ### Explicit IPC replies
 
 Run 47522913536 demonstrated that eval returns `ok` rather than the Lua function return value. The frontend now creates a unique mode-0700 directory below XDG_RUNTIME_DIR for each request, sends a bounded hexadecimal request ID and operation, and reads a status-prefixed reply written by the compositor. The directory is removed in a finally block. The same transport is exercised by `strata-interact rpc begin|preview|cancel` in the VM. This is local same-user IPC, not a network service. Drop dispatch remains unverified.
+
+### Drop execution
+
+`strata-interact rpc drop TOKEN` checks the active workspace, session revision and last preview, invokes the compositor's documented hl.dispatch(hl.dsp.layout(...)) dispatcher, and requires explicit acknowledgement from the layout callback. It returns committed geometry rather than treating eval's generic ok as success. Clicking a valid graphical preview now requests this operation. The temporary Tk frontend uses an override-redirect window to avoid ordinary tiled participation; focus and input behavior under XWayland remain unverified. The VM exercises actual replace/share geometry and undo, in addition to non-mutating previews.

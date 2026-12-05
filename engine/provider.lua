@@ -10,6 +10,7 @@ return function(hl, root, options)
     local states,history={},{}
     local sessions={}
     local serial=0
+    local drop_results={}
     local default_tree={kind="row",gap=0,children={
         {kind="slot",id="focus",size="50%",axis="column"},
         {kind="auto",axis="column",size="1fr"},
@@ -114,12 +115,18 @@ return function(hl, root, options)
                 s.slots=plan(ctx,s).slots
                 return interaction.drop(s,interaction.begin(s,active),tree,slot,mode=="" and "replace" or mode)
             end)
-            if not ok then return tostring(next) end
+            if not ok then
+                if command=="drop" then drop_results[slot]={error=tostring(next)} end
+                return tostring(next)
+            end
             next.slots=projected.slots
             place(by,projected)
             history[s.workspace]=command~="undo" and s or nil
             states[s.workspace]=next
-            if command=="drop" then sessions[slot]=nil end
+            if command=="drop" then
+                sessions[slot]=nil
+                drop_results[slot]={geometry=projected}
+            end
             return true
         end,
     }
@@ -160,6 +167,19 @@ return function(hl, root, options)
         session.preview=preview
         return encode({slot=slot,mode=mode,windows=preview.geometry.windows,slots=preview.geometry.slots})
     end
+    _G.strata_interaction_drop=function(token)
+        local session=assert(sessions[token],"unknown session")
+        local key,s=active_context()
+        assert(session.workspace==key and session.revision==s.revision,"stale interaction")
+        assert(session.preview,"no valid preview")
+        drop_results[token]=nil
+        hl.dispatch(hl.dsp.layout("drop "..token))
+        local result=drop_results[token]
+        drop_results[token]=nil
+        assert(result,"layout did not acknowledge drop")
+        assert(not result.error,result.error)
+        return encode(result.geometry)
+    end
     _G.strata_interaction_cancel=function(token)
         sessions[token]=nil
         return "ok"
@@ -170,7 +190,7 @@ return function(hl, root, options)
         assert(type(request)=="string" and request:match("^[a-f0-9]+$") and #request==32,"invalid request")
         local runtime=assert(os.getenv("XDG_RUNTIME_DIR"),"no runtime directory")
         local path=runtime.."/strata-rpc-"..request.."/reply"
-        local methods_by_name={begin=_G.strata_interaction_begin,preview=_G.strata_interaction_preview,cancel=_G.strata_interaction_cancel}
+        local methods_by_name={begin=_G.strata_interaction_begin,preview=_G.strata_interaction_preview,drop=_G.strata_interaction_drop,cancel=_G.strata_interaction_cancel}
         local ok,result=pcall(function()
             return assert(methods_by_name[operation],"unknown operation")(a,b,c)
         end)

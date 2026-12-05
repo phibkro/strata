@@ -76,3 +76,5 @@ M4: run 47521851480 passed all four gates for interaction session core. External
 M4: run 47522100184 passed lint, fast and Nix but failed preview IPC JSON decoding. Explicit target selection and raw-response diagnostics added. A temporary Tk preview frontend is packaged; no layer-shell rendering or real drop yet. Do not claim desktop interaction verified.
 
 M4: run 47522913536 showed begin IPC returned literal ok rather than JSON; lint, fast and Nix passed. Implement explicit per-request runtime-directory replies and exercise the production client in VM. Await CI before claiming the transport fixed.
+
+M4: explicit response transport verified by all four CI jobs in run 47523165643. Drop now uses documented layout dispatch plus callback acknowledgement, with real VM assertions for projected/committed plan equality, replace, share and undo. Tk selector requests drop on click. Native layer-shell and input tests still pending.

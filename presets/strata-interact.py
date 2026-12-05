@@ -12,7 +12,7 @@ import tkinter as tk
 
 
 def rpc(name, *args):
-    if name not in {"begin", "preview", "cancel"}:
+    if name not in {"begin", "preview", "drop", "cancel"}:
         raise ValueError("unknown interaction operation")
     if any(not re.fullmatch(r"[A-Za-z0-9_-]+", a) for a in args):
         raise ValueError("unsafe interaction argument")
@@ -110,16 +110,24 @@ class Selector:
 
     def select(self, _):
         if self.projected:
-            # Selection is deliberately preview-only until compositor drop dispatch is verified.
-            print(json.dumps({"slot": self.slot, "mode": self.mode, "preview": self.projected}))
+            try:
+                rpc("drop", self.session["token"])
+            except (ValueError, OSError, subprocess.SubprocessError) as exc:
+                self.status.set(f"Drop rejected: {exc}")
+                self.projected = None
+                self.draw()
+                return
             self.root.destroy()
 
 
 def main():
     session = json.loads(rpc("begin"))
     try:
-        root = tk.Tk()
+        root = tk.Tk(className="StrataInteract")
         root.title("Strata slot preview")
+        root.overrideredirect(True)
+        root.attributes("-topmost", True)
+        root.after(100, root.focus_force)
         root.geometry("800x480")
         Selector(root, session)
         root.mainloop()

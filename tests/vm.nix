@@ -125,6 +125,22 @@ in pkgs.testers.runNixOSTest {
         after = json.loads(run("hyprctl clients -j"))
         assert {w["stableId"]:w["at"] for w in before} == {w["stableId"]:w["at"] for w in after}
         assert run("strata-interact rpc cancel " + shlex.quote(token)).strip() == "ok"
+    with subtest("drop IPC commits projected geometry"):
+        session = json.loads(run("strata-interact rpc begin " + shlex.quote(selected)))
+        token = session["token"]
+        projected = json.loads(run("strata-interact rpc preview " + shlex.quote(token) + " focus replace"))
+        committed = json.loads(run("strata-interact rpc drop " + shlex.quote(token)))
+        assert committed["windows"] == projected["windows"]
+        check("clients", '([.[] | select(.workspace.name=="3") | .at[0]] | max) - ([.[] | select(.workspace.name=="3") | .at[0]] | min) > 50')
+        other = next(w["stableId"] for w in json.loads(run("hyprctl clients -j")) if w["workspace"]["name"]=="3" and w["stableId"]!=selected)
+        session = json.loads(run("strata-interact rpc begin " + shlex.quote(other)))
+        token = session["token"]
+        projected = json.loads(run("strata-interact rpc preview " + shlex.quote(token) + " focus share"))
+        committed = json.loads(run("strata-interact rpc drop " + shlex.quote(token)))
+        assert committed["windows"] == projected["windows"]
+        check("clients", '([.[] | select(.workspace.name=="3") | .at[0]] | max) - ([.[] | select(.workspace.name=="3") | .at[0]] | min) < 8')
+        dispatch('hl.dsp.layout("undo")')
+        check("clients", '([.[] | select(.workspace.name=="3") | .at[0]] | max) - ([.[] | select(.workspace.name=="3") | .at[0]] | min) > 50')
     with subtest("experimental provider keeps secondary state separate"):
         dispatch('hl.dsp.focus({ workspace = 1 })')
         run("layer-toggle music")
