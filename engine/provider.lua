@@ -136,16 +136,19 @@ return function(hl, root, options)
         table.sort(parts)
         return "{"..table.concat(parts,",").."}"
     end
-    _G.strata_interaction_begin=function()
+    _G.strata_interaction_begin=function(requested)
         local key,s=active_context()
-        local focused=assert(hl.get_active_window(),"no focused window")
-        local id=assert(identity({window=focused}),"no window identity")
+        local id=requested
+        if not id then
+            local focused=assert(hl.get_active_window(),"no focused window")
+            id=assert(identity({window=focused}),"no window identity")
+        end
         local session=interaction.begin(s,id)
         serial=serial+1
         local token=tostring(serial)
         sessions={}
         sessions[token]=session
-        return encode({token=token,workspace=key,window=id,area=s.area,slots=s.slots,
+        return encode({token=token,workspace=key,window=id,area={x=s.area.x,y=s.area.y,w=s.area.w,h=s.area.h},slots=s.slots,
             windows=geometry.plan(specs[key].root,s.area,s.occupancy,s.windows).windows})
     end
     _G.strata_interaction_preview=function(token,slot,mode)

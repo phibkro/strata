@@ -72,3 +72,5 @@ M0: diagnostic run 47521258270 reported lua:rice for both workspaces configured 
 M0 verified: run 47521577570 passed all four gates for the unified provider. M4 increment: pure begin/hover/preview/drop/undo sessions, recomputed commit tokens, one-step workspace-local undo, and immediate geometry application through layout messages. Real input and rendered previews remain pending. The new revision must pass CI before claiming verification.
 
 M4: run 47521851480 passed all four gates for interaction session core. External begin/preview/cancel IPC and token-based drop command added, with non-mutating preview VM regression. Actual drop dispatch and desktop renderer remain to verify.
+
+M4: run 47522100184 passed lint, fast and Nix but failed preview IPC JSON decoding. Explicit target selection and raw-response diagnostics added. A temporary Tk preview frontend is packaged; no layer-shell rendering or real drop yet. Do not claim desktop interaction verified.

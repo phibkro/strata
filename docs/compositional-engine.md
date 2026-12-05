@@ -27,3 +27,7 @@ The unified provider exposes semantic assign SLOT replace|share, clear and undo 
 ## External interaction IPC
 
 The experimental provider exposes begin, preview and cancel through strata_interaction_begin(), strata_interaction_preview(token, slot, mode) and strata_interaction_cancel(token). Responses contain JSON rectangles for slots and windows. A single session captures the selected window and revision. The layout message `drop TOKEN` commits only the last successful preview through the existing interaction planner. Applying or resetting a template invalidates sessions. No desktop renderer or input capture is included in this slice. The VM checks that previewing does not move actual windows.
+
+### Preview frontend prototype
+
+`strata-interact` opens a modal scaled workspace diagram with slot outlines, hover previews, Tab mode switching and Escape cancellation. It uses Tk as a temporary ordinary-window frontend, not a layer-shell overlay. Clicking prints the selected preview and cancels the session; it does not commit. This is intentional until real compositor drop dispatch is verified. Opening a normal window may invalidate a session if the compositor tiles it; configure the preview window to float when testing. The VM now prints raw IPC responses on failure and selects a known tiled window explicitly.

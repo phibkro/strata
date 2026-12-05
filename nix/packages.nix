@@ -19,9 +19,13 @@ let
     export STRATA_ENGINE_ROOT=${../engine}
     exec python3 ${../presets/strata-preset.py} "$@"
   '';
+  strata-interact = pkgs.writeShellScriptBin "strata-interact" ''
+    export PATH=${lib.makeBinPath [ (pkgs.python3.withPackages (ps: [ ps.tkinter ])) hyprlandPackage ]}:$PATH
+    exec python3 ${../presets/strata-interact.py} "$@"
+  '';
   strata = pkgs.symlinkJoin {
     name = "strata";
-    paths = [ current-layer layer-toggle layer-cycle layer-autohide tile-ratio hypr-layout hypr-layout-menu strata-preset ];
+    paths = [ current-layer layer-toggle layer-cycle layer-autohide tile-ratio hypr-layout hypr-layout-menu strata-preset strata-interact ];
     postBuild = ''
       mkdir -p "$out/share/strata"
       cp -r ${../core} "$out/share/strata/core"
@@ -29,4 +33,4 @@ let
       cp -r ${../engine} "$out/share/strata/engine"
     '';
   };
-in { inherit strata current-layer layer-toggle layer-cycle layer-autohide tile-ratio hypr-layout hypr-layout-menu strata-preset; }
+in { inherit strata current-layer layer-toggle layer-cycle layer-autohide tile-ratio hypr-layout hypr-layout-menu strata-preset strata-interact; }

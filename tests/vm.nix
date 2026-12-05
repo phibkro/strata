@@ -112,10 +112,15 @@ in pkgs.testers.runNixOSTest {
         check("clients", '([.[] | select(.workspace.name=="3") | .at[1]] | max) - ([.[] | select(.workspace.name=="3") | .at[1]] | min) > 50')
     with subtest("preview IPC is non-mutating"):
         before = json.loads(run("hyprctl clients -j"))
-        session = json.loads(run("hyprctl -r eval " + shlex.quote('_G.strata_interaction_begin()')))
+        selected = next(w["stableId"] for w in before if w["workspace"]["name"]=="3")
+        raw = run("hyprctl -r eval " + shlex.quote('_G.strata_interaction_begin("' + selected + '")'))
+        print("begin IPC:", repr(raw))
+        session = json.loads(raw)
         assert session["workspace"] == "primary:3"
         token = session["token"]
-        projected = json.loads(run("hyprctl -r eval " + shlex.quote('_G.strata_interaction_preview("' + token + '","focus","replace")')))
+        raw = run("hyprctl -r eval " + shlex.quote('_G.strata_interaction_preview("' + token + '","focus","replace")'))
+        print("preview IPC:", repr(raw))
+        projected = json.loads(raw)
         assert projected["windows"][session["window"]]["x"] < session["windows"][session["window"]]["x"]
         after = json.loads(run("hyprctl clients -j"))
         assert {w["stableId"]:w["at"] for w in before} == {w["stableId"]:w["at"] for w in after}
