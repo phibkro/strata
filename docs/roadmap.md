@@ -88,3 +88,5 @@ M4: native overlay test in run 47524588814 failed at GTK import because Pango ty
 Stability: run 47524933273 Nix unit build exposed a broken pipe in tile-ratio menu input. Replace producer pipeline with a here-string, preserving menu exit status, and select first matching jq result without head. Native overlay VM was still running at inspection. Retest all gates.
 
 M4: extend native overlay VM journey to seed a slot occupant, select a second window, send Tab and a real left click, verify shared geometry and unchanged membership. Pointer enter now updates the preview. This adds modal input coverage, not native compositor hold-drag interception. CI pending.
+
+M4: run 47525152229 passed fast, lint and Nix but VM driver type checking rejected nonexistent send_mouse_click. Use the QEMU monitor mouse_button press/release commands through send_monitor_command instead, preserving the real-input test and its geometry assertions. Runtime verification pending. Prior baseline 47525064912 passed all four jobs.
