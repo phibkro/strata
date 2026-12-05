@@ -69,7 +69,12 @@ return function(hl, root, options)
             if command=="clear" then s.occupancy={}; s.revision=s.revision+1; return true end
             if command~="assign" then return "strata: use assign SLOT replace|share or clear" end
             local active
-            for _,t in ipairs(ctx.targets) do if t.window and t.window.active then active=identity(t); break end end
+            local focused=hl.get_active_window()
+            for _,t in ipairs(ctx.targets) do
+                if focused and t.window and tostring(t.window.stable_id)==tostring(focused.stable_id) then
+                    active=identity(t); break
+                end
+            end
             if not active then return "strata: no active target" end
             local ok,p=pcall(function()
                 s.slots=plan(ctx,s).slots

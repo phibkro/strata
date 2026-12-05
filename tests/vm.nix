@@ -92,11 +92,17 @@ in pkgs.testers.runNixOSTest {
         active("1","")
         check("clients", '([.[] | select(.workspace.name=="1")] | length)==2')
     with subtest("experimental provider reserves an empty slot"):
-        run("hyprctl -r eval " + shlex.quote('hl.workspace_rule({workspace="1",layout="lua:strata"})'))
-        check("workspaces", 'any(.[]; .name=="1" and .tiledLayout=="lua:strata")')
-        check("clients", '([.[] | select(.workspace.name=="1") | .at[0]] | max) - ([.[] | select(.workspace.name=="1") | .at[0]] | min) < 8')
-        check("clients", '([.[] | select(.workspace.name=="1") | .at[1]] | max) - ([.[] | select(.workspace.name=="1") | .at[1]] | min) > 50')
+        # Use a fresh workspace: existing rice rules may take precedence over later rules.
+        dispatch('hl.dsp.focus({ workspace = 3 })')
+        run("hyprctl -r eval " + shlex.quote('hl.workspace_rule({workspace="3",layout="lua:strata"})'))
+        dispatch('hl.dsp.exec_cmd("foot --app-id=slot-a")')
+        dispatch('hl.dsp.exec_cmd("foot --app-id=slot-b")')
+        check("clients", '([.[] | select(.workspace.name=="3")] | length)==2')
+        check("workspaces", 'any(.[]; .name=="3" and .tiledLayout=="lua:strata")')
+        check("clients", '([.[] | select(.workspace.name=="3") | .at[0]] | max) - ([.[] | select(.workspace.name=="3") | .at[0]] | min) < 8')
+        check("clients", '([.[] | select(.workspace.name=="3") | .at[1]] | max) - ([.[] | select(.workspace.name=="3") | .at[1]] | min) > 50')
     with subtest("experimental provider keeps secondary state separate"):
+        dispatch('hl.dsp.focus({ workspace = 1 })')
         run("layer-toggle music")
         active("1","special:music")
         run("hyprctl -r eval " + shlex.quote('hl.workspace_rule({workspace="special:music",layout="lua:strata"})'))
