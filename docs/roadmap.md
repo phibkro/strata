@@ -80,3 +80,5 @@ M4: run 47522913536 showed begin IPC returned literal ok rather than JSON; lint,
 M4: explicit response transport verified by all four CI jobs in run 47523165643. Drop now uses documented layout dispatch plus callback acknowledgement, with real VM assertions for projected/committed plan equality, replace, share and undo. Tk selector requests drop on click. Native layer-shell and input tests still pending.
 
 M4 increment: native Wayland overlay using GTK3 layer-shell, shared Python RPC client and configurable modal binding added. Geometry is output-local with no exclusive workarea reservation. Native hold-drag initiation and automated input tests pending. Previous drop VM still running when committed.
+
+M4: runs 47524121324 and 47524307020 passed all four jobs, verifying actual replace/share/undo and the native overlay package. Add real layer mapping, screenshot, Escape input and unchanged-client-geometry assertions. Modal selector now requires a press originating on its surface before release can commit; native hold-drag initiation remains separate. New CI pending.

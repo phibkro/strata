@@ -141,6 +141,22 @@ in pkgs.testers.runNixOSTest {
         check("clients", '([.[] | select(.workspace.name=="3") | .at[0]] | max) - ([.[] | select(.workspace.name=="3") | .at[0]] | min) < 8')
         dispatch('hl.dsp.layout("undo")')
         check("clients", '([.[] | select(.workspace.name=="3") | .at[0]] | max) - ([.[] | select(.workspace.name=="3") | .at[0]] | min) > 50')
+    with subtest("native overlay maps without adding tiled clients and Escape cancels"):
+        before = json.loads(run("hyprctl clients -j"))
+        # Launch from compositor so WAYLAND_DISPLAY is inherited.
+        dispatch('hl.dsp.exec_cmd("strata-overlay >/tmp/strata-overlay.log 2>&1")')
+        try:
+            check("layers", '[.. | objects | select(.namespace? == "strata-preview")] | length == 1')
+            machine.screenshot("strata-overlay")
+            during = json.loads(run("hyprctl clients -j"))
+            assert {w["stableId"]:w["at"] for w in before} == {w["stableId"]:w["at"] for w in during}
+            machine.send_key("esc")
+            check("layers", '[.. | objects | select(.namespace? == "strata-preview")] | length == 0')
+            after = json.loads(run("hyprctl clients -j"))
+            assert {w["stableId"]:w["at"] for w in before} == {w["stableId"]:w["at"] for w in after}
+        except Exception:
+            print(machine.execute("cat /tmp/strata-overlay.log")[1])
+            raise
     with subtest("experimental provider keeps secondary state separate"):
         dispatch('hl.dsp.focus({ workspace = 1 })')
         run("layer-toggle music")

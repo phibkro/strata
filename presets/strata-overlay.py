@@ -15,6 +15,7 @@ class Overlay:
         self.session = session
         self.mode, self.slot, self.projected = "replace", None, None
         self.message = "Choose a slot · Tab: mode · Esc: cancel"
+        self.pressed = False
         self.window = Gtk.Window()
         self.window.set_app_paintable(True)
         screen = self.window.get_screen()
@@ -48,6 +49,7 @@ class Overlay:
         self.canvas.connect("draw", self.draw)
         self.canvas.connect("motion-notify-event", self.motion)
         self.canvas.connect("leave-notify-event", self.leave)
+        self.canvas.connect("button-press-event", self.press)
         self.canvas.connect("button-release-event", self.release)
         self.window.connect("key-press-event", self.key)
         self.window.connect("destroy", lambda *_: Gtk.main_quit())
@@ -113,12 +115,20 @@ class Overlay:
 
     def leave(self,*_):
         self.slot,self.projected=None,None
+        self.pressed=False
         self.canvas.queue_draw()
         return False
 
+    def press(self,_,event):
+        if event.button==1:
+            self.pressed=True
+            return True
+        return False
+
     def release(self,_,event):
-        if event.button!=1:
+        if event.button!=1 or not self.pressed:
             return False
+        self.pressed=False
         slot=self.target(event.x,event.y)
         if slot!=self.slot:
             self.slot=slot
