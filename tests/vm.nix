@@ -14,6 +14,8 @@ in pkgs.testers.runNixOSTest {
       dofile("${../core/workspaces.lua}")(hl, { grid = true })
       dofile("${../layouts/rice.lua}")(hl, "${../layouts/layout.lua}", "dwindle")
       dofile("${../engine}/provider.lua")(hl, "${../engine}")
+      hl.workspace_rule({ workspace = "3", layout = "lua:strata" })
+      hl.workspace_rule({ workspace = "special:music", layout = "lua:strata" })
     '';
     virtualisation = {
       qemu.options = [ "-vga none" "-device virtio-gpu-pci" ];
@@ -39,6 +41,10 @@ in pkgs.testers.runNixOSTest {
         except Exception:
             print(machine.execute("tail -100 /tmp/hypr.log")[1])
             print(machine.execute(cmd("hyprctl clients -j"))[1])
+            print(machine.execute(cmd("hyprctl workspaces -j"))[1])
+            print(machine.execute(cmd("hyprctl layouts -j"))[1])
+            print(machine.execute(cmd("hyprctl configerrors"))[1])
+            print(machine.execute(cmd("hyprctl rollinglog"))[1][-16000:])
             raise
     def dispatch(s):
         run("hyprctl dispatch " + shlex.quote(s))
@@ -92,9 +98,8 @@ in pkgs.testers.runNixOSTest {
         active("1","")
         check("clients", '([.[] | select(.workspace.name=="1")] | length)==2')
     with subtest("experimental provider reserves an empty slot"):
-        # Use a fresh workspace: existing rice rules may take precedence over later rules.
+        # Startup configuration isolates provider registration from runtime rule mutation.
         dispatch('hl.dsp.focus({ workspace = 3 })')
-        run("hyprctl -r eval " + shlex.quote('hl.workspace_rule({workspace="3",layout="lua:strata"})'))
         dispatch('hl.dsp.exec_cmd("foot --app-id=slot-a")')
         dispatch('hl.dsp.exec_cmd("foot --app-id=slot-b")')
         check("clients", '([.[] | select(.workspace.name=="3")] | length)==2')
@@ -105,12 +110,20 @@ in pkgs.testers.runNixOSTest {
         dispatch('hl.dsp.focus({ workspace = 1 })')
         run("layer-toggle music")
         active("1","special:music")
-        run("hyprctl -r eval " + shlex.quote('hl.workspace_rule({workspace="special:music",layout="lua:strata"})'))
         check("workspaces", 'any(.[]; .name=="special:music" and .tiledLayout=="lua:strata")')
         check("clients", '([.[] | select(.workspace.name=="special:music")] | length)==1')
         run("layer-toggle music")
         active("1","")
         check("clients", '([.[] | select(.workspace.name=="1")] | length)==2')
+    with subtest("runtime activation via provider IPC"):
+        dispatch('hl.dsp.focus({ workspace = 4 })')
+        dispatch('hl.dsp.exec_cmd("foot --app-id=runtime-slot")')
+        check("clients", '([.[] | select(.workspace.name=="4")] | length)==1')
+        spec = {"version":1,"root":{"kind":"row","children":[{"kind":"slot","id":"focus","size":"50%"},{"kind":"auto","size":"1fr"}]}}
+        payload = json.dumps(spec, separators=(",",":")).encode().hex()
+        result = run("hyprctl -r eval " + shlex.quote('_G.strata_apply_spec_hex("primary:4","' + payload + '")'))
+        assert result.strip() == "ok", result
+        check("workspaces", 'any(.[]; .name=="4" and .tiledLayout=="lua:strata")')
     machine.screenshot("strata-final")
   '';
 }
