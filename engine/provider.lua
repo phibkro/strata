@@ -164,6 +164,20 @@ return function(hl, root, options)
         sessions[token]=nil
         return "ok"
     end
+    -- hyprctl eval acknowledges execution, not Lua return values.
+    -- Replies are written to a caller-created private runtime directory.
+    _G.strata_interaction_rpc=function(request,operation,a,b,c)
+        assert(type(request)=="string" and request:match("^[a-f0-9]+$") and #request==32,"invalid request")
+        local runtime=assert(os.getenv("XDG_RUNTIME_DIR"),"no runtime directory")
+        local path=runtime.."/strata-rpc-"..request.."/reply"
+        local methods_by_name={begin=_G.strata_interaction_begin,preview=_G.strata_interaction_preview,cancel=_G.strata_interaction_cancel}
+        local ok,result=pcall(function()
+            return assert(methods_by_name[operation],"unknown operation")(a,b,c)
+        end)
+        local f=assert(io.open(path,"w"))
+        f:write(ok and "ok\n" or "error\n",tostring(result))
+        f:close()
+    end
     _G.strata_apply_spec_hex=function(expected,encoded)
         assert(type(encoded)=="string" and #encoded<=131072 and #encoded%2==0 and not encoded:find("[^0-9a-fA-F]"),"invalid hex")
         local monitor=assert(hl.get_active_monitor(),"no active monitor")

@@ -74,3 +74,5 @@ M0 verified: run 47521577570 passed all four gates for the unified provider. M4 
 M4: run 47521851480 passed all four gates for interaction session core. External begin/preview/cancel IPC and token-based drop command added, with non-mutating preview VM regression. Actual drop dispatch and desktop renderer remain to verify.
 
 M4: run 47522100184 passed lint, fast and Nix but failed preview IPC JSON decoding. Explicit target selection and raw-response diagnostics added. A temporary Tk preview frontend is packaged; no layer-shell rendering or real drop yet. Do not claim desktop interaction verified.
+
+M4: run 47522913536 showed begin IPC returned literal ok rather than JSON; lint, fast and Nix passed. Implement explicit per-request runtime-directory replies and exercise the production client in VM. Await CI before claiming the transport fixed.

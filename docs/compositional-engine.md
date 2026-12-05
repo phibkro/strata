@@ -31,3 +31,7 @@ The experimental provider exposes begin, preview and cancel through strata_inter
 ### Preview frontend prototype
 
 `strata-interact` opens a modal scaled workspace diagram with slot outlines, hover previews, Tab mode switching and Escape cancellation. It uses Tk as a temporary ordinary-window frontend, not a layer-shell overlay. Clicking prints the selected preview and cancels the session; it does not commit. This is intentional until real compositor drop dispatch is verified. Opening a normal window may invalidate a session if the compositor tiles it; configure the preview window to float when testing. The VM now prints raw IPC responses on failure and selects a known tiled window explicitly.
+
+### Explicit IPC replies
+
+Run 47522913536 demonstrated that eval returns `ok` rather than the Lua function return value. The frontend now creates a unique mode-0700 directory below XDG_RUNTIME_DIR for each request, sends a bounded hexadecimal request ID and operation, and reads a status-prefixed reply written by the compositor. The directory is removed in a finally block. The same transport is exercised by `strata-interact rpc begin|preview|cancel` in the VM. This is local same-user IPC, not a network service. Drop dispatch remains unverified.
