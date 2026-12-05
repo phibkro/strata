@@ -110,6 +110,16 @@ in pkgs.testers.runNixOSTest {
         check("workspaces", 'any(.[]; .name=="3" and .tiledLayout=="lua:rice")')
         check("clients", '([.[] | select(.workspace.name=="3") | .at[0]] | max) - ([.[] | select(.workspace.name=="3") | .at[0]] | min) < 8')
         check("clients", '([.[] | select(.workspace.name=="3") | .at[1]] | max) - ([.[] | select(.workspace.name=="3") | .at[1]] | min) > 50')
+    with subtest("preview IPC is non-mutating"):
+        before = json.loads(run("hyprctl clients -j"))
+        session = json.loads(run("hyprctl -r eval " + shlex.quote('_G.strata_interaction_begin()')))
+        assert session["workspace"] == "primary:3"
+        token = session["token"]
+        projected = json.loads(run("hyprctl -r eval " + shlex.quote('_G.strata_interaction_preview("' + token + '","focus","replace")')))
+        assert projected["windows"][session["window"]]["x"] < session["windows"][session["window"]]["x"]
+        after = json.loads(run("hyprctl clients -j"))
+        assert {w["stableId"]:w["at"] for w in before} == {w["stableId"]:w["at"] for w in after}
+        assert run("hyprctl -r eval " + shlex.quote('_G.strata_interaction_cancel("' + token + '")')).strip() == "ok"
     with subtest("experimental provider keeps secondary state separate"):
         dispatch('hl.dsp.focus({ workspace = 1 })')
         run("layer-toggle music")

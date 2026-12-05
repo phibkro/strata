@@ -8,6 +8,8 @@ return function(hl, root, options)
     local reducer=dofile(root.."/reducer.lua")
     local interaction=dofile(root.."/interaction.lua").new(drag,geometry)
     local states,history={},{}
+    local sessions={}
+    local serial=0
     local default_tree={kind="row",gap=0,children={
         {kind="slot",id="focus",size="50%",axis="column"},
         {kind="auto",axis="column",size="1fr"},
@@ -53,6 +55,13 @@ return function(hl, root, options)
         states[key]=s
         return s,by
     end
+    local function active_context()
+        local monitor=assert(hl.get_active_monitor(),"no monitor")
+        local ws=assert(hl.get_active_special_workspace(monitor) or hl.get_active_workspace(monitor),"no workspace")
+        local key=workspace_key(ws)
+        assert(specs[key],"no semantic template active")
+        return key,assert(states[key],"no tiled layout available")
+    end
     local function plan(ctx,s)
         return geometry.plan((specs[s.workspace] or spec).root,ctx.area,s.occupancy,s.windows)
     end
@@ -81,6 +90,11 @@ return function(hl, root, options)
             local command,slot,mode=msg:match("^(%S+)%s*(%S*)%s*(%S*)$")
             local tree=(specs[s.workspace] or spec).root
             local ok,next,projected=pcall(function()
+                if command=="drop" then
+                    local session=assert(sessions[slot],"unknown session")
+                    assert(session.preview and session.workspace==s.workspace,"no valid preview")
+                    return interaction.drop(s,session,tree,session.preview.token.slot,session.preview.token.mode)
+                end
                 if command=="undo" then
                     return interaction.undo(s,assert(history[s.workspace],"nothing to undo"),tree)
                 end
@@ -105,9 +119,48 @@ return function(hl, root, options)
             place(by,projected)
             history[s.workspace]=command~="undo" and s or nil
             states[s.workspace]=next
+            if command=="drop" then sessions[slot]=nil end
             return true
         end,
     }
+    local function encode(v)
+        if type(v)=="string" then
+            assert(not v:find('[%z\1-\31"\\]'),"unsupported IPC string")
+            return '"'..v..'"'
+        end
+        if type(v)=="number" then return string.format("%.17g",v) end
+        local parts={}
+        for k,x in pairs(v) do
+            parts[#parts+1]=encode(tostring(k))..":"..encode(x)
+        end
+        table.sort(parts)
+        return "{"..table.concat(parts,",").."}"
+    end
+    _G.strata_interaction_begin=function()
+        local key,s=active_context()
+        local focused=assert(hl.get_active_window(),"no focused window")
+        local id=assert(identity({window=focused}),"no window identity")
+        local session=interaction.begin(s,id)
+        serial=serial+1
+        local token=tostring(serial)
+        sessions={}
+        sessions[token]=session
+        return encode({token=token,workspace=key,window=id,area=s.area,slots=s.slots,
+            windows=geometry.plan(specs[key].root,s.area,s.occupancy,s.windows).windows})
+    end
+    _G.strata_interaction_preview=function(token,slot,mode)
+        local session=assert(sessions[token],"unknown session")
+        session.preview=nil
+        local key,s=active_context()
+        assert(key==session.workspace,"workspace changed")
+        local preview=interaction.preview(s,session,specs[key].root,slot,mode)
+        session.preview=preview
+        return encode({slot=slot,mode=mode,windows=preview.geometry.windows,slots=preview.geometry.slots})
+    end
+    _G.strata_interaction_cancel=function(token)
+        sessions[token]=nil
+        return "ok"
+    end
     _G.strata_apply_spec_hex=function(expected,encoded)
         assert(type(encoded)=="string" and #encoded<=131072 and #encoded%2==0 and not encoded:find("[^0-9a-fA-F]"),"invalid hex")
         local monitor=assert(hl.get_active_monitor(),"no active monitor")
@@ -129,14 +182,16 @@ return function(hl, root, options)
         local ok,err=pcall(hl.workspace_rule,{workspace=selector,layout="lua:rice"})
         if not ok then specs[key]=old; states[key]=old_state; error(err) end
         history[key]=nil
+        sessions={}
         return "ok"
     end
     if not _G.strata_rice_registered then hl.layout.register("rice",methods) end
     _G.strata_semantic_methods=methods
     _G.strata_semantic_selected=function(ws) return specs[workspace_key(ws)]~=nil end
-    _G.strata_semantic_reset=function(ws) specs[workspace_key(ws)]=nil; states[workspace_key(ws)]=nil; history[workspace_key(ws)]=nil end
+    _G.strata_semantic_reset=function(ws) specs[workspace_key(ws)]=nil; states[workspace_key(ws)]=nil; history[workspace_key(ws)]=nil; sessions={} end
     hl.on("workspace.removed",function(ws)
         states[workspace_key(ws)]=nil
         history[workspace_key(ws)]=nil
+        sessions={}
     end)
 end

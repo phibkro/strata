@@ -70,3 +70,5 @@ M0 diagnostic increment: select the experimental provider through startup worksp
 M0: diagnostic run 47521258270 reported lua:rice for both workspaces configured with lua:strata, despite distinct registration names. Adopt a single registered provider with explicit per-workspace semantic dispatch as a compatibility strategy. VM tests verify semantic geometry, not just the provider label. This is a workaround for observed behavior, not proof of the upstream cause. Runtime tests pending.
 
 M0 verified: run 47521577570 passed all four gates for the unified provider. M4 increment: pure begin/hover/preview/drop/undo sessions, recomputed commit tokens, one-step workspace-local undo, and immediate geometry application through layout messages. Real input and rendered previews remain pending. The new revision must pass CI before claiming verification.
+
+M4: run 47521851480 passed all four gates for interaction session core. External begin/preview/cancel IPC and token-based drop command added, with non-mutating preview VM regression. Actual drop dispatch and desktop renderer remain to verify.

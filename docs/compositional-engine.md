@@ -23,3 +23,7 @@ References: https://wiki.hypr.land/configuring/layouts/custom-layouts/ and https
 ## Interaction sessions
 
 The unified provider exposes semantic assign SLOT replace|share, clear and undo layout messages. The pure interaction module supports begin, hover, preview, drop and undo; cancellation simply discards the session. A stale revision or workspace rejects the operation. Undo is one-step and invalidates on window/workarea changes. Live pointer capture and overlay rendering are not yet wired. Enable engine.enable to use semantic presets even without grid.enable; the shared backend is registered as lua:rice.
+
+## External interaction IPC
+
+The experimental provider exposes begin, preview and cancel through strata_interaction_begin(), strata_interaction_preview(token, slot, mode) and strata_interaction_cancel(token). Responses contain JSON rectangles for slots and windows. A single session captures the selected window and revision. The layout message `drop TOKEN` commits only the last successful preview through the existing interaction planner. Applying or resetting a template invalidates sessions. No desktop renderer or input capture is included in this slice. The VM checks that previewing does not move actual windows.
