@@ -84,3 +84,5 @@ M4 increment: native Wayland overlay using GTK3 layer-shell, shared Python RPC c
 M4: runs 47524121324 and 47524307020 passed all four jobs, verifying actual replace/share/undo and the native overlay package. Add real layer mapping, screenshot, Escape input and unchanged-client-geometry assertions. Modal selector now requires a press originating on its surface before release can commit; native hold-drag initiation remains separate. New CI pending.
 
 M4: native overlay test in run 47524588814 failed at GTK import because Pango typelib was absent from the runtime search path. Include both dev and out package outputs for introspection dependencies, and add a direct import check before mapping the overlay. Existing compositor placement checks reached the overlay test successfully. Await runtime CI.
+
+Stability: run 47524933273 Nix unit build exposed a broken pipe in tile-ratio menu input. Replace producer pipeline with a here-string, preserving menu exit status, and select first matching jq result without head. Native overlay VM was still running at inspection. Retest all gates.

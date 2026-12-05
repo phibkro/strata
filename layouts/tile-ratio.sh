@@ -90,7 +90,7 @@ load_focus() {
 
   # $id is a jq variable supplied by --argjson.
   # shellcheck disable=SC2016
-  if ! layout=$("$hyprctl_bin" -j workspaces | "$jq_bin" -r --argjson id "$focused_workspace_id" '.[] | select(.id == $id) | .tiledLayout' | head -n1); then
+  if ! layout=$("$hyprctl_bin" -j workspaces | "$jq_bin" -r --argjson id "$focused_workspace_id" 'first(.[] | select(.id == $id) | .tiledLayout) // empty'); then
     fail 'could not query the focused window workspace'
     return 1
   fi
@@ -105,7 +105,7 @@ load_focus() {
 
   # $id is a jq variable supplied by --argjson.
   # shellcheck disable=SC2016
-  if ! monitor_width=$("$hyprctl_bin" -j monitors | "$jq_bin" -r --argjson id "$focused_monitor_id" '.[] | select(.id == $id) | .width' | head -n1); then
+  if ! monitor_width=$("$hyprctl_bin" -j monitors | "$jq_bin" -r --argjson id "$focused_monitor_id" 'first(.[] | select(.id == $id) | .width) // empty'); then
     fail 'could not query the focused monitor'
     return 1
   fi
@@ -138,7 +138,7 @@ else
   presets=$'1/2\n1/3\n2/3\n1/4\n3/4\n1/5\n2/5'
   presets="${TILE_RATIO_PRESETS:-$presets}"
   set +e
-  choice=$(printf '%s\n' "$presets" | "$fuzzel_bin" --dmenu --prompt 'absolute ratio: ')
+  choice=$("$fuzzel_bin" --dmenu --prompt 'absolute ratio: ' <<< "$presets")
   status=$?
   set -e
   [[ $status -eq 1 ]] && exit 0
