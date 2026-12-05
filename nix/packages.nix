@@ -25,7 +25,7 @@ let
   '';
   strata-overlay = pkgs.writeShellScriptBin "strata-overlay" ''
     export PATH=${lib.makeBinPath [ (pkgs.python3.withPackages (ps: [ ps.pygobject3 ps.pycairo ])) hyprlandPackage ]}:$PATH
-    export GI_TYPELIB_PATH=${lib.makeSearchPath "lib/girepository-1.0" [ pkgs.gtk3 pkgs.gtk-layer-shell pkgs.glib pkgs.gobject-introspection pkgs.pango pkgs.gdk-pixbuf pkgs.atk pkgs.harfbuzz ]}:${"$"}{GI_TYPELIB_PATH:-}
+    export GI_TYPELIB_PATH=${lib.makeSearchPathOutput "dev" "lib/girepository-1.0" [ pkgs.gtk3 pkgs.gtk-layer-shell pkgs.glib pkgs.gobject-introspection pkgs.pango pkgs.gdk-pixbuf pkgs.atk pkgs.harfbuzz ]}:${lib.makeSearchPathOutput "out" "lib/girepository-1.0" [ pkgs.gtk3 pkgs.gtk-layer-shell pkgs.glib pkgs.gobject-introspection pkgs.pango pkgs.gdk-pixbuf pkgs.atk pkgs.harfbuzz ]}:${"$"}{GI_TYPELIB_PATH:-}
     export LD_LIBRARY_PATH=${lib.makeLibraryPath [ pkgs.gtk3 pkgs.gtk-layer-shell ]}:${"$"}{LD_LIBRARY_PATH:-}
     export GDK_BACKEND=wayland
     exec python3 ${../presets}/strata-overlay.py "$@"

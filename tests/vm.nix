@@ -142,6 +142,7 @@ in pkgs.testers.runNixOSTest {
         dispatch('hl.dsp.layout("undo")')
         check("clients", '([.[] | select(.workspace.name=="3") | .at[0]] | max) - ([.[] | select(.workspace.name=="3") | .at[0]] | min) > 50')
     with subtest("native overlay maps without adding tiled clients and Escape cancels"):
+        assert "introspection available" in run("strata-overlay --check-imports")
         before = json.loads(run("hyprctl clients -j"))
         # Launch from compositor so WAYLAND_DISPLAY is inherited.
         dispatch('hl.dsp.exec_cmd("strata-overlay >/tmp/strata-overlay.log 2>&1")')

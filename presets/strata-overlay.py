@@ -155,6 +155,9 @@ class Overlay:
 
 
 def main():
+    if "--check-imports" in sys.argv:
+        print("GTK and layer-shell introspection available")
+        return
     if len(sys.argv)>1 and sys.argv[1]=="rpc":
         cli_rpc(sys.argv[2:])
         return
