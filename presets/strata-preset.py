@@ -65,7 +65,23 @@ def active():
                    "primary:" + m["activeWorkspace"]["name"], WORKSPACE)
 
 
+def engine_root():
+    return os.environ.get("STRATA_ENGINE_ROOT",
+                          str(Path(__file__).resolve().parent.parent / "engine"))
+
+
+def normalize_spec(source):
+    root = engine_root()
+    output = subprocess.check_output(
+        ["lua", str(Path(root) / "validate.lua"), root],
+        input=source, text=True)
+    return json.loads(output)
+
+
 def validate(preset):
+    if "spec" in preset:
+        normalize_spec(json.dumps(preset["spec"], allow_nan=False))
+        return
     validator = os.environ.get("STRATA_LAYOUT_VALIDATOR", str(Path(__file__).with_name("validate.lua")))
     layout = os.environ.get("STRATA_LAYOUT_CORE", str(Path(__file__).parent.parent / "layouts/layout.lua"))
     subprocess.run(["lua", validator, layout, preset["expression"],
@@ -74,6 +90,14 @@ def validate(preset):
 
 def apply(preset):
     validate(preset)
+    if "spec" in preset:
+        key = active()
+        payload = json.dumps(preset["spec"], separators=(",", ":"), allow_nan=False).encode().hex()
+        call = '_G.strata_apply_spec_hex("' + key + '","' + payload + '")'
+        output = run("hyprctl", "-r", "eval", call)
+        if output != "ok":
+            raise ValueError(output)
+        return
     args = ["hypr-layout"]
     for field in ("columns", "rows"):
         if preset.get(field):
@@ -93,6 +117,13 @@ def main():
     save.add_argument("--columns")
     save.add_argument("--rows")
     save.add_argument("--replace", action="store_true")
+    save_spec = sub.add_parser("save-spec")
+    save_spec.add_argument("name")
+    save_spec.add_argument("file", type=Path)
+    save_spec.add_argument("--label")
+    save_spec.add_argument("--replace", action="store_true")
+    export = sub.add_parser("export-spec")
+    export.add_argument("name")
     assign = sub.add_parser("assign")
     assign.add_argument("workspace")
     assign.add_argument("name")
@@ -117,6 +148,21 @@ def main():
             print(json.dumps(presets, indent=2, ensure_ascii=False))
         elif a.command == "workspaces":
             print(json.dumps(data["workspaces"], indent=2, ensure_ascii=False))
+        elif a.command == "export-spec":
+            checked(a.name, NAME)
+            preset = presets.get(a.name, {})
+            if "spec" not in preset:
+                raise ValueError("not a semantic template")
+            print(json.dumps(preset["spec"], indent=2, allow_nan=False))
+        elif a.command == "save-spec":
+            checked(a.name, NAME)
+            if a.name in presets and not a.replace:
+                raise ValueError("preset already exists; use --replace")
+            if a.file.stat().st_size > 65536:
+                raise ValueError("specification too large")
+            spec = normalize_spec(a.file.read_text())
+            data["presets"][a.name] = {"spec": spec, "label": a.label or a.name}
+            write(p, data)
         elif a.command == "save":
             checked(a.name, NAME)
             if a.name in presets and not a.replace:

@@ -16,6 +16,7 @@ let
     export PATH=${lib.makeBinPath [ pkgs.python3 pkgs.lua pkgs.fuzzel hyprlandPackage hypr-layout ]}:$PATH
     export STRATA_LAYOUT_VALIDATOR=${../presets/validate.lua}
     export STRATA_LAYOUT_CORE=${../layouts/layout.lua}
+    export STRATA_ENGINE_ROOT=${../engine}
     exec python3 ${../presets/strata-preset.py} "$@"
   '';
   strata = pkgs.symlinkJoin {

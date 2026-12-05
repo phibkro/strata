@@ -20,7 +20,12 @@ return function(hl, root, options)
         supplied=json.decode(bytes)
     end
     local spec=model.normalize(supplied or {version=1,root=options.tree or default_tree})
-    local tree=spec.root
+    local specs={}
+    local function workspace_key(ws)
+        local name=tostring(ws.name)
+        if ws.special then return model.workspace("secondary",name:gsub("^special:","")) end
+        return model.workspace("primary",name)
+    end
     local function identity(target)
         local w=target.window
         if not w then return nil end
@@ -34,7 +39,7 @@ return function(hl, root, options)
         local w=first and first.window
         local ws=w and w.workspace
         if not ws then return nil end
-        local key=model.workspace(ws.special and "secondary" or "primary",tostring(ws.id)..":"..tostring(ws.name))
+        local key=workspace_key(ws)
         local s=states[key]
         if not s then s=model.instance(key); states[key]=s end
         local ids,by={},{}
@@ -48,7 +53,7 @@ return function(hl, root, options)
         return s,by
     end
     local function plan(ctx,s)
-        return geometry.plan(tree,ctx.area,s.occupancy,s.windows)
+        return geometry.plan((specs[s.workspace] or spec).root,ctx.area,s.occupancy,s.windows)
     end
     local function fallback(ctx)
         local n=#ctx.targets
@@ -83,7 +88,7 @@ return function(hl, root, options)
             local ok,p=pcall(function()
                 s.slots=plan(ctx,s).slots
                 local preview=drag.preview(s,active,slot,mode=="" and "replace" or mode)
-                geometry.plan(tree,ctx.area,preview.occupancy,s.windows)
+                geometry.plan((specs[s.workspace] or spec).root,ctx.area,preview.occupancy,s.windows)
                 return drag.commit(s,preview)
             end)
             if not ok then return tostring(p) end
@@ -91,7 +96,29 @@ return function(hl, root, options)
             return true
         end,
     })
+    _G.strata_apply_spec_hex=function(expected,encoded)
+        assert(type(encoded)=="string" and #encoded<=131072 and #encoded%2==0 and not encoded:find("[^0-9a-fA-F]"),"invalid hex")
+        local monitor=assert(hl.get_active_monitor(),"no active monitor")
+        local ws=assert(hl.get_active_special_workspace(monitor) or hl.get_active_workspace(monitor),"no workspace")
+        local key=workspace_key(ws)
+        assert(expected==key,"workspace changed")
+        local candidate=model.normalize(json.decode((encoded:gsub("..",function(pair)
+            return string.char(tonumber(pair,16))
+        end))))
+        local selector=ws.config_name
+        if type(selector)~="string" or selector=="" then
+            selector=ws.special and ("special:"..tostring(ws.name):gsub("^special:",""))
+                or (ws.id>0 and tostring(ws.id) or "name:"..tostring(ws.name))
+        end
+        local old=specs[key]
+        local old_state=states[key]
+        specs[key]=candidate
+        if old_state then states[key]=reducer.clear(old_state) end
+        local ok,err=pcall(hl.workspace_rule,{workspace=selector,layout="lua:strata"})
+        if not ok then specs[key]=old; states[key]=old_state; error(err) end
+        return "ok"
+    end
     hl.on("workspace.removed",function(ws)
-        states[model.workspace(ws.special and "secondary" or "primary",tostring(ws.id)..":"..tostring(ws.name))]=nil
+        states[workspace_key(ws)]=nil
     end)
 end
