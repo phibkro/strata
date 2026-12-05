@@ -177,7 +177,8 @@ in pkgs.testers.runNixOSTest {
         run("strata-interact rpc cancel " + shlex.quote(session["token"]))
         # Position the real compositor cursor before launching the modal surface.
         x, y = int(box["x"]+box["w"]/2), int(box["y"]+box["h"]/2)
-        run(f"hyprctl dispatch movecursor {x} {y}")
+        dispatch(f"hl.dsp.cursor.move({{ x = {x}, y = {y} }})")
+        check("cursorpos", f".x == {x} and .y == {y}")
         dispatch('hl.dsp.exec_cmd("strata-overlay >/tmp/strata-overlay.log 2>&1")')
         try:
             check("layers", '[.. | objects | select(.namespace? == "strata-preview")] | length == 1')

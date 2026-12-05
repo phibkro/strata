@@ -90,3 +90,5 @@ Stability: run 47524933273 Nix unit build exposed a broken pipe in tile-ratio me
 M4: extend native overlay VM journey to seed a slot occupant, select a second window, send Tab and a real left click, verify shared geometry and unchanged membership. Pointer enter now updates the preview. This adds modal input coverage, not native compositor hold-drag interception. CI pending.
 
 M4: run 47525152229 passed fast, lint and Nix but VM driver type checking rejected nonexistent send_mouse_click. Use the QEMU monitor mouse_button press/release commands through send_monitor_command instead, preserving the real-input test and its geometry assertions. Runtime verification pending. Prior baseline 47525064912 passed all four jobs.
+
+M4: run 47525535980 passed lint, fast and Nix; VM reached the pointer journey but rejected the legacy movecursor dispatcher. Use the documented Lua hl.dsp.cursor.move dispatcher and explicitly check cursor coordinates before input. QEMU mouse commands remain in place; actual pointer commit still needs runtime verification.
