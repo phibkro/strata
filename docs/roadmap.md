@@ -62,3 +62,5 @@ See [design](design.md), [layout language](layout-language.md), [engine](composi
 M1: restricted JSON decode/encode round-trip, provider file loading and schema boundary tests added. M3: pure reconciliation reducer and revision invalidation for workarea changes; randomized event sequence tests added. Neither milestone is complete until CI and persistence/interaction acceptance criteria pass. Server settings remain optional owner follow-up.
 
 M1/M5 increment: named semantic JSON import/export, shared legacy preset storage, independent workspace assignments and manual apply IPC added. Regression tests exercise restart-style CLI round-trips and invalid replacement preservation. Runtime activation remains experimental; no GitHub settings changed.
+
+M2 increment: hard main-axis min/max constraints, bounded fractional distribution and saturation redistribution implemented with 3,000 randomized cases. Fresh-workspace VM activation still timed out in run 47520765531; rule interference was not sufficient to explain the failure. Do not mark the experimental provider verified.

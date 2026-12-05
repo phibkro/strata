@@ -13,19 +13,59 @@ local function size(s, extent)
     if u=="fr" then assert(n>0,"zero fraction"); return 0,n end
     error("unknown unit")
 end
+-- Bounded tracks: fixed bases are hard by default; fractional tracks
+-- distribute remaining room by weighted water filling with hard bounds.
 function M.tracks(spec,extent,gap)
     number(extent); number(gap)
     assert(#spec>0 and #spec<=64,"track count")
     local room=extent-gap*(#spec-1)
     assert(room>=0,"gaps exceed extent")
-    local out,weights,fixed,total={}, {},0,0
+    local out,weights,limits={}, {}, {}
+    local used=0
     for i,s in ipairs(spec) do
-        local v,w=size(s,room)
-        out[i],weights[i]=v,w; fixed=fixed+v; total=total+w
+        local track=type(s)=="table" and s or {size=s}
+        local v,w=size(track.size,room)
+        local function bound(b,default)
+            if b==nil then return default end
+            local n,f=size(b,room)
+            assert(f==0,"fractional bound")
+            return n
+        end
+        local lo=bound(track.min,0)
+        local hi=bound(track.max,math.huge)
+        assert(lo<=hi,"inconsistent bounds")
+        if w==0 then
+            assert(v>=lo and v<=hi,"fixed track violates bounds")
+            out[i]=v
+        else
+            out[i]=lo
+        end
+        weights[i]=w
+        limits[i]=hi
+        used=used+out[i]
     end
-    assert(fixed<=room+1e-7,"infeasible fixed sizes")
-    local rest=math.max(0,room-fixed)
-    if total>0 then for i,w in ipairs(weights) do out[i]=out[i]+rest*w/total end end
+    assert(used<=room+1e-7,"infeasible minimum sizes")
+    local rest=math.max(0,room-used)
+    -- Allocate only incremental free space above minima. A saturated
+    -- track is removed from the next distribution pass.
+    for _=1,#spec+1 do
+        if rest<=1e-7 then break end
+        local total=0
+        for i,w in ipairs(weights) do
+            if out[i]<limits[i] then total=total+w end
+        end
+        if total==0 then break end
+        local allocated=0
+        for i,w in ipairs(weights) do
+            if w>0 and out[i]<limits[i] then
+                local delta=math.min(rest*w/total,limits[i]-out[i])
+                out[i]=out[i]+delta
+                allocated=allocated+delta
+            end
+        end
+        if allocated<=1e-9 then break end
+        rest=math.max(0,rest-allocated)
+    end
     return out
 end
 local function box(x,y,w,h) return {x=x,y=y,w=w,h=h} end
@@ -88,7 +128,7 @@ function M.plan(tree,area,occupancy,windows)
         elseif node.kind=="auto" then place(remaining,a,node.axis or "column",gap)
         else
             local tracks={}
-            for i,child in ipairs(node.children) do tracks[i]=child.size or "1fr" end
+            for i,child in ipairs(node.children) do tracks[i]={size=child.size or "1fr",min=child.min,max=child.max} end
             local boxes=split(a,node.kind,tracks,gap)
             for i,child in ipairs(node.children) do visit(child,boxes[i]) end
         end

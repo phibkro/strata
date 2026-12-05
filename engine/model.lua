@@ -39,18 +39,25 @@ function M.normalize(spec)
         local kind = t.kind
         local out = {kind=kind}
         if t.size ~= nil then out.size = dimension(t.size) end
+        for _,key in ipairs({"min","max"}) do
+            if t[key]~=nil then
+                local v=dimension(t[key])
+                assert(type(v)=="number" or not v:match("fr$"),"fractional bound")
+                out[key]=v
+            end
+        end
         if t.gap ~= nil then
             assert(finite(t.gap) and t.gap >= 0, "invalid gap")
             out.gap = t.gap
         end
         if kind == "row" or kind == "column" then
-            fields(t,{kind=true,size=true,gap=true,children=true})
+            fields(t,{kind=true,size=true,min=true,max=true,gap=true,children=true})
             local n = array(t.children)
             assert(n >= 1 and n <= 64, "invalid child count")
             out.children = {}
             for i = 1,n do out.children[i] = node(t.children[i],depth+1) end
         elseif kind == "slot" or kind == "auto" then
-            fields(t,{kind=true,size=true,gap=true,axis=true,id=kind=="slot"})
+            fields(t,{kind=true,size=true,min=true,max=true,gap=true,axis=true,id=kind=="slot"})
             assert(t.axis == nil or t.axis == "row" or t.axis == "column", "invalid axis")
             out.axis = t.axis or "column"
             if kind == "slot" then

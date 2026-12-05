@@ -23,3 +23,5 @@ lua tests/engine.lua
 lua tests/model.lua
 
 lua tests/lifecycle.lua
+
+lua tests/bounds.lua

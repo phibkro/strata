@@ -1,0 +1,25 @@
+local g=dofile("engine/geometry.lua")
+local m=dofile("engine/model.lua")
+local function near(a,b) assert(math.abs(a-b)<1e-6,tostring(a).." != "..tostring(b)) end
+local a=g.tracks({{size="1fr",min=200,max=300},"1fr"},1000,0)
+near(a[1],300);near(a[2],700)
+a=g.tracks({{size="1fr",min=100},"2fr"},1000,0)
+near(a[1],400);near(a[2],600)
+a=g.tracks({{size="1fr",max=100},{size="1fr",max=200}},1000,0)
+near(a[1],100);near(a[2],200)
+assert(not pcall(g.tracks,{{size="1fr",min=600},{size="1fr",min=600}},1000,0))
+assert(not pcall(g.tracks,{{size="500px",max=400}},1000,0))
+assert(not pcall(g.tracks,{{size="1fr",min="1fr"}},1000,0))
+local spec={version=1,root={kind="row",children={{kind="slot",id="editor",size="1fr",min=200,max="40%"},{kind="auto",size="1fr"}}}}
+local plan=g.plan(m.normalize(spec).root,{x=0,y=0,w=1000,h=600},{editor={"a"}},{"a","b"})
+near(plan.windows.a.w,400);near(plan.windows.b.w,600)
+math.randomseed(853)
+for _=1,3000 do
+    local room=math.random(100,4000)
+    local lo=math.random(0,math.floor(room/2))
+    local hi=math.random(lo,room)
+    local r=g.tracks({{size="1fr",min=lo,max=hi},"2fr"},room,0)
+    assert(r[1]>=lo-1e-6 and r[1]<=hi+1e-6)
+    near(r[1]+r[2],room)
+end
+print("bounded allocation checks passed")
