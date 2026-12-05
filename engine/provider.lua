@@ -61,7 +61,7 @@ return function(hl, root, options)
             t:place({x=ctx.area.x+ctx.area.w*(i-1)/n,y=ctx.area.y,w=ctx.area.w/n,h=ctx.area.h})
         end
     end
-    hl.layout.register("strata",{
+    local methods={
         recalculate=function(ctx)
             if #ctx.targets==0 then return end
             local s,by=state(ctx)
@@ -95,7 +95,7 @@ return function(hl, root, options)
             s.occupancy=p.occupancy; s.revision=p.revision
             return true
         end,
-    })
+    }
     _G.strata_apply_spec_hex=function(expected,encoded)
         assert(type(encoded)=="string" and #encoded<=131072 and #encoded%2==0 and not encoded:find("[^0-9a-fA-F]"),"invalid hex")
         local monitor=assert(hl.get_active_monitor(),"no active monitor")
@@ -114,10 +114,14 @@ return function(hl, root, options)
         local old_state=states[key]
         specs[key]=candidate
         if old_state then states[key]=reducer.clear(old_state) end
-        local ok,err=pcall(hl.workspace_rule,{workspace=selector,layout="lua:strata"})
+        local ok,err=pcall(hl.workspace_rule,{workspace=selector,layout="lua:rice"})
         if not ok then specs[key]=old; states[key]=old_state; error(err) end
         return "ok"
     end
+    if not _G.strata_rice_registered then hl.layout.register("rice",methods) end
+    _G.strata_semantic_methods=methods
+    _G.strata_semantic_selected=function(ws) return specs[workspace_key(ws)]~=nil end
+    _G.strata_semantic_reset=function(ws) specs[workspace_key(ws)]=nil; states[workspace_key(ws)]=nil end
     hl.on("workspace.removed",function(ws)
         states[workspace_key(ws)]=nil
     end)

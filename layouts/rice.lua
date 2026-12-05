@@ -197,11 +197,16 @@ return function(hl, layout_path, native_layout)
         return entries
     end
 
+    _G.strata_rice_registered=true
     hl.layout.register("rice", {
         recalculate = function(ctx)
             if #ctx.targets == 0 then return end
 
-            local current = identity(workspace_from_targets(ctx.targets))
+            local ws=workspace_from_targets(ctx.targets)
+            if ws and _G.strata_semantic_selected and _G.strata_semantic_selected(ws) then
+                return _G.strata_semantic_methods.recalculate(ctx)
+            end
+            local current = identity(ws)
             local state = state_for(current)
             if not state then
                 place_equal_columns(ctx)
@@ -228,6 +233,13 @@ return function(hl, layout_path, native_layout)
                 entry.target:place({ x = box.x, y = box.y, w = box.w, h = box.h })
             end
         end,
+        layout_msg=function(ctx,msg)
+            local ws=workspace_from_targets(ctx.targets)
+            if ws and _G.strata_semantic_selected and _G.strata_semantic_selected(ws) then
+                return _G.strata_semantic_methods.layout_msg(ctx,msg)
+            end
+            return "rice: no semantic template active"
+        end,
     })
 
     hl.on("workspace.removed", function(removed)
@@ -249,6 +261,7 @@ return function(hl, layout_path, native_layout)
         local ws_identity = identity(workspace)
 
         if action == "reset" then
+            if _G.strata_semantic_reset then _G.strata_semantic_reset(workspace) end
             set_state(ws_identity, nil)
             hl.workspace_rule({
                 workspace = ws_identity.selector,
@@ -280,6 +293,7 @@ return function(hl, layout_path, native_layout)
         if not valid then error("hypr-rice: " .. arity_error, 0) end
         local rank_by_stable_id, expected_ids = captured_order(windows)
 
+        if _G.strata_semantic_reset then _G.strata_semantic_reset(workspace) end
         set_state(ws_identity, {
             identity = ws_identity,
             expression = expression,

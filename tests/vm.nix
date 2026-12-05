@@ -14,8 +14,6 @@ in pkgs.testers.runNixOSTest {
       dofile("${../core/workspaces.lua}")(hl, { grid = true })
       dofile("${../layouts/rice.lua}")(hl, "${../layouts/layout.lua}", "dwindle")
       dofile("${../engine}/provider.lua")(hl, "${../engine}")
-      hl.workspace_rule({ workspace = "3", layout = "lua:strata" })
-      hl.workspace_rule({ workspace = "special:music", layout = "lua:strata" })
     '';
     virtualisation = {
       qemu.options = [ "-vga none" "-device virtio-gpu-pci" ];
@@ -97,20 +95,27 @@ in pkgs.testers.runNixOSTest {
         dispatch('hl.dsp.focus({ workspace = 1 })')
         active("1","")
         check("clients", '([.[] | select(.workspace.name=="1")] | length)==2')
+    def apply_semantic(key):
+        spec = {"version":1,"root":{"kind":"row","children":[{"kind":"slot","id":"focus","size":"50%"},{"kind":"auto","size":"1fr"}]}}
+        payload = json.dumps(spec, separators=(",",":")).encode().hex()
+        result = run("hyprctl -r eval " + shlex.quote('_G.strata_apply_spec_hex("' + key + '","' + payload + '")'))
+        assert result.strip() == "ok", result
     with subtest("experimental provider reserves an empty slot"):
-        # Startup configuration isolates provider registration from runtime rule mutation.
+        # Semantic layouts share the proven Lua provider registration.
         dispatch('hl.dsp.focus({ workspace = 3 })')
         dispatch('hl.dsp.exec_cmd("foot --app-id=slot-a")')
         dispatch('hl.dsp.exec_cmd("foot --app-id=slot-b")')
         check("clients", '([.[] | select(.workspace.name=="3")] | length)==2')
-        check("workspaces", 'any(.[]; .name=="3" and .tiledLayout=="lua:strata")')
+        apply_semantic("primary:3")
+        check("workspaces", 'any(.[]; .name=="3" and .tiledLayout=="lua:rice")')
         check("clients", '([.[] | select(.workspace.name=="3") | .at[0]] | max) - ([.[] | select(.workspace.name=="3") | .at[0]] | min) < 8')
         check("clients", '([.[] | select(.workspace.name=="3") | .at[1]] | max) - ([.[] | select(.workspace.name=="3") | .at[1]] | min) > 50')
     with subtest("experimental provider keeps secondary state separate"):
         dispatch('hl.dsp.focus({ workspace = 1 })')
         run("layer-toggle music")
         active("1","special:music")
-        check("workspaces", 'any(.[]; .name=="special:music" and .tiledLayout=="lua:strata")')
+        apply_semantic("secondary:music")
+        check("workspaces", 'any(.[]; .name=="special:music" and .tiledLayout=="lua:rice")')
         check("clients", '([.[] | select(.workspace.name=="special:music")] | length)==1')
         run("layer-toggle music")
         active("1","")
@@ -123,7 +128,7 @@ in pkgs.testers.runNixOSTest {
         payload = json.dumps(spec, separators=(",",":")).encode().hex()
         result = run("hyprctl -r eval " + shlex.quote('_G.strata_apply_spec_hex("primary:4","' + payload + '")'))
         assert result.strip() == "ok", result
-        check("workspaces", 'any(.[]; .name=="4" and .tiledLayout=="lua:strata")')
+        check("workspaces", 'any(.[]; .name=="4" and .tiledLayout=="lua:rice")')
     machine.screenshot("strata-final")
   '';
 }
