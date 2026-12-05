@@ -6,11 +6,22 @@ return function(hl, layout_path, native_layout)
     local function identity(workspace)
         if not workspace then return nil end
         local kind = workspace.special and "special" or "regular"
+        local selector = workspace.config_name
+        if type(selector) ~= "string" or selector == "" then
+            if kind == "special" then
+                local name = tostring(workspace.name)
+                selector = name:match("^special:") and name or "special:" .. name
+            elseif type(workspace.id) == "number" and workspace.id > 0 then
+                selector = tostring(workspace.id)
+            else
+                selector = "name:" .. tostring(workspace.name)
+            end
+        end
         return {
             kind = kind,
             id = workspace.id,
             name = workspace.name,
-            selector = workspace.config_name,
+            selector = selector,
             workspace = workspace,
         }
     end

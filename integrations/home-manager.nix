@@ -3,7 +3,7 @@ let
   cfg = config.programs.strata;
   inherit (lib) mkOption types mkIf;
   nullableBind = default: mkOption { type = types.nullOr types.str; inherit default; };
-  p = import ../nix/packages.nix { inherit pkgs; hyprlandPackage = cfg.hyprlandPackage; };
+  p = import ../nix/packages.nix { inherit pkgs; inherit (cfg) hyprlandPackage; };
   luaString = builtins.toJSON;
   luaBind = v: if v == null then "false" else luaString v;
   luaBool = v: if v then "true" else "false";
@@ -93,10 +93,12 @@ in {
       ++ lib.optionals cfg.presets.enable [ p.strata-preset ]
       ++ lib.optionals cfg.grid.enable [ p.hypr-layout p.hypr-layout-menu ]
       ++ lib.optionals cfg.layers.enable [ p.current-layer p.layer-toggle p.layer-cycle p.layer-autohide ];
-    xdg.configFile."hypr/strata/core/workspaces.lua".source = ../core/workspaces.lua;
-    xdg.configFile."hypr/strata/core/workspaces.conf".source = ../core/workspaces.conf;
-    xdg.configFile."hypr/strata/layouts".source = ../layouts;
-    xdg.configFile."hypr/strata/engine".source = ../engine;
-    xdg.configFile."hypr/strata/init.lua".text = generated;
+    xdg.configFile = {
+      "hypr/strata/core/workspaces.lua".source = ../core/workspaces.lua;
+      "hypr/strata/core/workspaces.conf".source = ../core/workspaces.conf;
+      "hypr/strata/layouts".source = ../layouts;
+      "hypr/strata/engine".source = ../engine;
+      "hypr/strata/init.lua".text = generated;
+    };
   };
 }

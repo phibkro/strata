@@ -32,9 +32,11 @@
       hm = home-manager.lib.homeManagerConfiguration {
         inherit pkgs;
         modules = [ self.homeManagerModules.default {
-          home.username = "tester";
-          home.homeDirectory = "/home/tester";
-          home.stateVersion = "25.11";
+          home = {
+            username = "tester";
+            homeDirectory = "/home/tester";
+            stateVersion = "25.11";
+          };
           programs.strata = {
             enable = true;
             grid.enable = true;

@@ -1,0 +1,54 @@
+# Strata 0.1 roadmap
+
+Goal: a usable, verified Hyprland desktop with dynamic tiling that can be progressively constrained, visually edited and saved as reusable semantic workspace layouts. This is the canonical development plan; update evidence and acceptance criteria after each milestone. Do not treat committed code as verified until tests pass.
+
+## M0 — Stabilize
+
+- [x] Portable core, Home Manager module and flake package.
+- [x] Fast tests, Nix builds, static-analysis gate and isolated real-compositor VM.
+- [ ] All four CI jobs green on the same revision.
+- [ ] Commit flake.lock and verify reproducibility.
+- [ ] Require PRs and lint/fast/nix/vm checks on main (repository owner must configure rules).
+- [ ] Validate experimental provider on real Hyprland, including primary and secondary workspaces.
+
+Evidence: CI run 47505901369: fast and nix passed; lint failed on Nix style diagnostics; VM reached grid application but workspace selector was not a string. Fix those before advancing.
+
+## M1 — Canonical semantic model
+
+Separate versioned, serializable layout specification (containers, units, constraints, slots, allocation policies), runtime instance (workspace identity, live windows, occupancy, floating state, revision) and disposable computed geometry (rectangles, drop targets, diagnostics). Validate at boundaries. No arbitrary code evaluation in user-facing DSL.
+
+Acceptance: round-trip templates without live window identifiers; reject invalid trees, duplicate slots and unsupported units; independently retain primary and secondary layouts. Add schema migration and deterministic serialization tests.
+
+## M2 — Compositional algebra
+
+Start with recursive row/column, semantic slots, residual auto allocation, px/%/fr, gaps, min/max and bounded flex growth/shrink. Integrate named grid areas into the same tree; defer full CSS compatibility, stack/tab semantics and arbitrary cross-tree relational constraints until useful. Keep native Dwindle as default and experimental provider opt-in.
+
+Acceptance: coverage where intended, non-overlap, stable order, deterministic geometry, empty reserved slots, explicit infeasibility, automatic regions adapt to window churn; property and mutation tests.
+
+## M3 — Reactive runtime
+
+Use a reducer: state + event -> state -> pure plan -> backend application -> observation. Handle window open/close/move/float, workspace activation, monitor geometry change and constraint edits. Maintain revisions; stale previews cannot commit. Preserve desired layout during infeasibility and explicitly report fallback. Test generated event sequences against invariants, including independence of workspace membership and layout participation.
+
+Acceptance: state-machine tests and VM journeys with actual window churn; no silent window loss or accidental cross-workspace moves.
+
+## M4 — Visual interaction
+
+Separate live window manipulation from template editing; both update the same model. Implement a verified pointer/preview adapter, potentially a layer-shell surface, rather than relying on undocumented hooks. Begin captures revision and identity; hover hit-tests slots; mode changes recompute the same pure plan used by commit; drop validates revision; Escape cancels. Outline slots, highlight target, show projected rectangles and displaced occupants. Replace displaces occupants to residual auto; share retains occupants in local layout. Add divider edits, undo/redo, then split/merge and swap if useful.
+
+Acceptance: real input and visible preview in VM; cancel leaves state unchanged; preview and committed plan agree; stale or infeasible drop rejected; undo restores valid previous specification. Test pointer capture, modifiers, monitor boundaries and focus restoration.
+
+## M5 — Persistence and workspace profiles
+
+Save versioned layout intent rather than transient geometry or process identifiers. Profile separates identity, label, icon, template reference and activation policy. Manual default; on-enter/reactive opt-in. Provide save/recall/assign/edit, clear diagnostics on mismatched windows, and unified configurable Super+R interface. Existing CLI remains compatible until documented migration.
+
+Acceptance: restart/reload retains templates and profile assignments; both primary and secondary support independent templates; atomic persistence, corruption and concurrent write tests.
+
+## M6 — Release
+
+Document installation, opt-outs, keybinding conflicts, known limitations and tested Hyprland version. Verify standalone and Home Manager installs; provide Omarchy integration as appropriate. Release only on green required checks. No automatic migration of homelab until explicitly requested.
+
+## Working method
+
+Work in small vertical slices, each including design, implementation, tests, docs and CI evidence. Prioritize the earliest unmet acceptance criterion. Keep experimental features opt-in. Add regression tests for defects. Review proposed semantic changes before breaking existing behavior. No promise of full CSS or arbitrary constraint solver in 0.1.
+
+See [design](design.md), [layout language](layout-language.md), [engine](compositional-engine.md), [testing](testing.md), and [merge policy](merge-policy.md).

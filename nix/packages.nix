@@ -1,6 +1,6 @@
 { pkgs, hyprlandPackage ? pkgs.hyprland }:
 let
-  lib = pkgs.lib;
+  inherit (pkgs) lib;
   script = name: file: deps: pkgs.writeShellScriptBin name ''
     export PATH=${lib.makeBinPath deps}:$PATH
     ${builtins.readFile file}

@@ -74,3 +74,7 @@ Run `bash tests/run.sh` with Lua, Bash, jq, GNU awk and Python installed, or `ni
 - [Developer tools](docs/development.md)
 
 - [Experimental compositional engine and drag transaction design](docs/compositional-engine.md)
+
+## Development roadmap
+
+[Strata 0.1 milestones and acceptance criteria](docs/roadmap.md) guide development. Start with stabilization; experimental layout features remain opt-in until verified.

@@ -287,3 +287,17 @@ assert(rules[#rules].layout == "dwindle")
 
 hl._workspace_removed(regular)
 print("rice adapter tests passed")
+
+-- Lua API versions may omit config_name; derive the selector from identity.
+local fallback_ws = workspace(7, "7", false, 2)
+fallback_ws.config_name = nil
+active_special = nil
+active_window = nil
+active_regular = fallback_ws
+assert(apply("1 1") == "ok")
+assert(rules[#rules].workspace == "7")
+local fallback_special = workspace(-90, "special:music", true, 2)
+fallback_special.config_name = nil
+active_special = fallback_special
+assert(apply("1 1") == "ok")
+assert(rules[#rules].workspace == "special:music")

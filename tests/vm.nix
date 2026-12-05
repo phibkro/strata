@@ -14,9 +14,11 @@ in pkgs.testers.runNixOSTest {
       dofile("${../core/workspaces.lua}")(hl, { grid = true })
       dofile("${../layouts/rice.lua}")(hl, "${../layouts/layout.lua}", "dwindle")
     '';
-    virtualisation.qemu.options = [ "-vga none" "-device virtio-gpu-pci" ];
-    virtualisation.memorySize = 3072;
-    virtualisation.cores = 2;
+    virtualisation = {
+      qemu.options = [ "-vga none" "-device virtio-gpu-pci" ];
+      memorySize = 3072;
+      cores = 2;
+    };
   };
   testScript = ''
     import json, shlex
