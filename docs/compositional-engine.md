@@ -43,3 +43,7 @@ Run 47522913536 demonstrated that eval returns `ok` rather than the Lua function
 ### Native preview surface
 
 `strata-overlay` uses GTK3 layer-shell on the output containing the layout workarea, with overlay-layer anchoring, exclusive keyboard focus while active and no reserved workspace area. It draws compositor-provided rectangles in output-local coordinates, supports hover, Tab and Escape, and requests drop on left-button release over a valid slot. Home Manager binds it to SUPER+SHIFT+S by default when engine.enable is true; set engine.interactionBinding = null to opt out. This is a modal selector, not yet an interception of the existing SUPER+mouse drag. The Tk prototype remains available for comparison. Native surface build, input and focus restoration require verification.
+
+### Divider algebra
+
+The geometry planner emits stable tree-path divider identifiers for each adjacent pair of row/column children. `engine/divider.lua` computes a candidate canonical specification from a logical-pixel delta. It preserves the other sibling extents at the current workarea, normalizes the affected sibling group into percentages, retains existing bounds, and solves the whole candidate before exposing projected geometry. This is an explicit conversion from mixed sizing intent to proportional sizing; a later UI should expose that choice. The pure module does not mutate the active specification or runtime occupancy.

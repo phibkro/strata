@@ -85,6 +85,7 @@ function M.plan(tree,area,occupancy,windows)
     number(area.w); number(area.h)
     assert(type(tree)=="table","missing tree")
     local slots,placements,seen,available,claimed={}, {}, {}, {}, {}
+    local dividers={}
     assert(#windows<=256,"window limit")
     for _,id in ipairs(windows) do assert(type(id)=="string" and not available[id],"duplicate window"); available[id]=true end
     local residual=false; local nodes=0
@@ -118,7 +119,7 @@ function M.plan(tree,area,occupancy,windows)
             placements[id]=boxes[i]
         end
     end
-    local function visit(node,a)
+    local function visit(node,a,path)
         local gap=node.gap or 0
         if node.kind=="slot" then
             slots[node.id]=a
@@ -130,10 +131,22 @@ function M.plan(tree,area,occupancy,windows)
             local tracks={}
             for i,child in ipairs(node.children) do tracks[i]={size=child.size or "1fr",min=child.min,max=child.max} end
             local boxes=split(a,node.kind,tracks,gap)
-            for i,child in ipairs(node.children) do visit(child,boxes[i]) end
+            for i,child in ipairs(node.children) do
+                visit(child,boxes[i],path.."_"..i)
+                if i<#boxes then
+                    local left,right=boxes[i],boxes[i+1]
+                    local horizontal=node.kind=="row"
+                    local id=path.."_d"..i
+                    dividers[id]={path=path,index=i,axis=node.kind,
+                        position=horizontal and (left.x+left.w+gap/2) or (left.y+left.h+gap/2),
+                        start=horizontal and left.y or left.x,extent=horizontal and left.h or left.w,
+                        left=horizontal and left.w or left.h,right=horizontal and right.w or right.h,
+                        span=horizontal and a.w or a.h,gap=gap,count=#boxes}
+                end
+            end
         end
     end
-    visit(tree,area)
-    return {slots=slots,windows=placements}
+    visit(tree,area,"root")
+    return {slots=slots,windows=placements,dividers=dividers}
 end
 return M
