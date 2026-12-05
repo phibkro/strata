@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-read -r -a tags <<< "${STRATA_TAGS:-browser term music notes comms files}"
+read -r -a tags <<< "${STRATA_TAGS:-music comms notes terminal system files}"
 n=${#tags[@]}
 (( n > 0 )) || exit 64
 for name in "${tags[@]}"; do [[ $name =~ ^[a-zA-Z0-9_-]+$ ]] || exit 64; done

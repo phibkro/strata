@@ -5,9 +5,9 @@ return function(hl, opts)
     local mod = opts.mod or "SUPER"
     local primary = opts.primary_mod or (mod .. " + CTRL")
     local secondary = opts.secondary_mod or mod
-    local tags = opts.tags or {"browser", "term", "music", "notes", "comms", "files"}
+    local tags = opts.tags or {"music","comms","notes","terminal","system","files"}
     local count = opts.primary_count or 9
-    assert(count >= 1 and count <= 9 and count % 1 == 0)
+    assert(count >= 0 and count <= 9 and count % 1 == 0)
     assert(#tags <= 9)
     local seen = {}
     for _, name in ipairs(tags) do
@@ -22,13 +22,24 @@ return function(hl, opts)
         hl.bind(secondary .. " + " .. i, hl.dsp.workspace.toggle_special(name))
         hl.bind(secondary .. " + SHIFT + " .. i, hl.dsp.window.move({ workspace = "special:" .. name, silent = true }))
     end
-    hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }))
+    local function optional(key, default, action)
+        local binding = opts[key]
+        if binding == nil then binding = default end
+        if binding ~= false then hl.bind(binding, action) end
+    end
+    optional("floating_bind", mod .. " + V", hl.dsp.window.float({ action = "toggle" }))
+    if opts.resize ~= false then
+        optional("resize_bind", mod .. " + R", hl.dsp.exec_cmd(opts.resize_command or "tile-ratio"))
+    end
+    if opts.grid == true then
+        optional("grid_bind", mod .. " + SHIFT + R", hl.dsp.exec_cmd(opts.grid_command or "hypr-layout-menu"))
+    end
     if opts.layout ~= false then
-        hl.config({ general = { layout = "dwindle" }, dwindle = { preserve_split = true } })
-        hl.bind(mod .. " + S", hl.dsp.layout("togglesplit"))
+        hl.config({ general = { layout = opts.native_layout or "dwindle" }, dwindle = { preserve_split = true } })
+        optional("split_bind", mod .. " + S", hl.dsp.layout("togglesplit"))
     end
     if opts.mouse ~= false then
-        hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
-        hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+        if opts.drag_bind ~= false then hl.bind(opts.drag_bind or (mod .. " + mouse:272"), hl.dsp.window.drag(), { mouse = true }) end
+        if opts.mouse_resize_bind ~= false then hl.bind(opts.mouse_resize_bind or (mod .. " + mouse:273"), hl.dsp.window.resize(), { mouse = true }) end
     end
 end

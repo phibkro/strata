@@ -6,7 +6,7 @@ Two independent collections of workspaces: primary workspaces for sustained acti
 
 ## Install
 
-Requires an existing Hyprland session. No Nix dependency for the core.
+Requires an existing Hyprland session. No Nix dependency for the core. For a dependency-free Lua import pass `{ resize = false }`; the default Super+R binding expects tile-ratio on PATH.
 
 Clone this repository into your Hyprland configuration directory (or another stable location):
 
@@ -18,7 +18,7 @@ For Lua-mode Hyprland, add to your existing hyprland.lua:
 
 ```lua
 local root = os.getenv("HOME") .. "/.config/hypr/strata"
-dofile(root .. "/core/workspaces.lua")(hl)
+dofile(root .. "/core/workspaces.lua")(hl, { resize = false })
 ```
 
 For legacy Hyprlang, instead add to hyprland.conf:
@@ -28,6 +28,12 @@ source = ~/.config/hypr/strata/core/workspaces.conf
 ```
 
 Review and remove existing conflicting bindings before reload. In particular, Super+number is often already bound by default or by Omarchy. Back up your configuration first. Remove the import to uninstall. Reload with hyprctl reload and check hyprctl configerrors.
+
+## Nix / Home Manager
+
+Add `strata.url = "github:phibkro/strata";` to your flake inputs and import `inputs.strata.homeManagerModules.default` into Home Manager. Set `programs.strata.enable = true;`. Then add `dofile(os.getenv("HOME") .. "/.config/hypr/strata/init.lua")` to your existing Lua configuration. The module does not overwrite it. See [configuration options](docs/configuration.md).
+
+For packages only: `nix build github:phibkro/strata`.
 
 ## Controls
 
@@ -39,9 +45,11 @@ Review and remove existing conflicting bindings before reload. In particular, Su
 | Super+Shift+1–6 | Move window silently to secondary |
 | Super+V | Toggle floating |
 | Super+S | Toggle split |
+| Super+R | Focused window width preset (optional tile-ratio tool) |
+| Super+Shift+R | Weighted grid menu (opt-in) |
 | Super+mouse drag | Move or resize |
 
-Default secondary names: browser, term, music, notes, comms, files. Empty overlays may require moving a window there first.
+Default secondary names (in order): music, comms, notes, terminal, system, files. Empty overlays may require moving a window there first.
 
 Lua options: primary_count (1–9), tags (up to nine unique names), mod, primary_mod, secondary_mod, layout=false (leave existing layout), mouse=false (omit mouse bindings).
 
