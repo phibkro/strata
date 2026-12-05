@@ -158,6 +158,39 @@ in pkgs.testers.runNixOSTest {
         except Exception:
             print(machine.execute("cat /tmp/strata-overlay.log")[1])
             raise
+    with subtest("native overlay commits a pointer-selected slot in share mode"):
+        # Re-establish empty focus slot; seed one occupant using the verified RPC.
+        apply_semantic("primary:3")
+        session = json.loads(run("strata-interact rpc begin " + shlex.quote(selected)))
+        token = session["token"]
+        run("strata-interact rpc preview " + shlex.quote(token) + " focus replace")
+        run("strata-interact rpc drop " + shlex.quote(token))
+        # Focus the other window by its application class, then capture its identity.
+        others = [w for w in json.loads(run("hyprctl clients -j")) if w["workspace"]["name"]=="3" and w["stableId"]!=selected]
+        assert len(others)==1
+        other_class = others[0]["class"]
+        run("hyprctl dispatch " + shlex.quote('hl.dsp.focus({ window = "class:' + other_class + '" })'))
+        check("activewindow", '.class == ' + json.dumps(other_class))
+        session = json.loads(run("strata-interact rpc begin"))
+        assert session["window"]==others[0]["stableId"]
+        box = session["slots"]["focus"]
+        run("strata-interact rpc cancel " + shlex.quote(session["token"]))
+        # Position the real compositor cursor before launching the modal surface.
+        x, y = int(box["x"]+box["w"]/2), int(box["y"]+box["h"]/2)
+        run(f"hyprctl dispatch movecursor {x} {y}")
+        dispatch('hl.dsp.exec_cmd("strata-overlay >/tmp/strata-overlay.log 2>&1")')
+        try:
+            check("layers", '[.. | objects | select(.namespace? == "strata-preview")] | length == 1')
+            machine.send_key("tab")
+            machine.screenshot("strata-share-preview")
+            machine.send_mouse_click("left")
+            check("layers", '[.. | objects | select(.namespace? == "strata-preview")] | length == 0')
+            check("clients", '([.[] | select(.workspace.name=="3") | .at[0]] | max) - ([.[] | select(.workspace.name=="3") | .at[0]] | min) < 8')
+            check("clients", '([.[] | select(.workspace.name=="3") | .at[1]] | max) - ([.[] | select(.workspace.name=="3") | .at[1]] | min) > 50')
+            check("clients", '([.[] | select(.workspace.name=="3")] | length)==2')
+        except Exception:
+            print(machine.execute("cat /tmp/strata-overlay.log")[1])
+            raise
     with subtest("experimental provider keeps secondary state separate"):
         dispatch('hl.dsp.focus({ workspace = 1 })')
         run("layer-toggle music")

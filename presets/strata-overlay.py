@@ -44,10 +44,11 @@ class Overlay:
                      GtkLayerShell.Edge.LEFT, GtkLayerShell.Edge.RIGHT):
             GtkLayerShell.set_anchor(self.window, edge, True)
         self.canvas = Gtk.DrawingArea()
-        self.canvas.add_events(Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK |
+        self.canvas.add_events(Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK | Gdk.EventMask.ENTER_NOTIFY_MASK |
                                Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK)
         self.canvas.connect("draw", self.draw)
         self.canvas.connect("motion-notify-event", self.motion)
+        self.canvas.connect("enter-notify-event", self.motion)
         self.canvas.connect("leave-notify-event", self.leave)
         self.canvas.connect("button-press-event", self.press)
         self.canvas.connect("button-release-event", self.release)

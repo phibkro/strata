@@ -86,3 +86,5 @@ M4: runs 47524121324 and 47524307020 passed all four jobs, verifying actual repl
 M4: native overlay test in run 47524588814 failed at GTK import because Pango typelib was absent from the runtime search path. Include both dev and out package outputs for introspection dependencies, and add a direct import check before mapping the overlay. Existing compositor placement checks reached the overlay test successfully. Await runtime CI.
 
 Stability: run 47524933273 Nix unit build exposed a broken pipe in tile-ratio menu input. Replace producer pipeline with a here-string, preserving menu exit status, and select first matching jq result without head. Native overlay VM was still running at inspection. Retest all gates.
+
+M4: extend native overlay VM journey to seed a slot occupant, select a second window, send Tab and a real left click, verify shared geometry and unchanged membership. Pointer enter now updates the preview. This adds modal input coverage, not native compositor hold-drag interception. CI pending.
