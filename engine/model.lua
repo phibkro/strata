@@ -18,7 +18,7 @@ end
 local function dimension(v)
     if type(v) == "number" then
         assert(finite(v) and v >= 0, "invalid size")
-        return tostring(v) .. "px"
+        return v
     end
     assert(type(v) == "string", "invalid size")
     local n, u = v:match("^(%d+%.?%d*)(px)$")
@@ -66,7 +66,7 @@ function M.normalize(spec)
     end
     return {version=1,root=node(spec.root,1)}
 end
--- Stable JSON representation of this deliberately small schema. Not a decoder.
+-- Stable JSON representation of this deliberately small schema.
 local function encode(v)
     if type(v)=="string" then
         -- Schema strings are restricted to identifiers, dimensions and enum values.

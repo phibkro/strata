@@ -56,3 +56,7 @@ Document installation, opt-outs, keybinding conflicts, known limitations and tes
 Work in small vertical slices, each including design, implementation, tests, docs and CI evidence. Prioritize the earliest unmet acceptance criterion. Keep experimental features opt-in. Add regression tests for defects. Review proposed semantic changes before breaking existing behavior. No promise of full CSS or arbitrary constraint solver in 0.1.
 
 See [design](design.md), [layout language](layout-language.md), [engine](compositional-engine.md), [testing](testing.md), and [merge policy](merge-policy.md).
+
+### Subsequent implementation evidence
+
+M1: restricted JSON decode/encode round-trip, provider file loading and schema boundary tests added. M3: pure reconciliation reducer and revision invalidation for workarea changes; randomized event sequence tests added. Neither milestone is complete until CI and persistence/interaction acceptance criteria pass. Server settings remain optional owner follow-up.

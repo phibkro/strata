@@ -4,12 +4,22 @@ return function(hl, root, options)
     local geometry=dofile(root.."/geometry.lua")
     local drag=dofile(root.."/drag.lua")
     local model=dofile(root.."/model.lua")
+    local json=dofile(root.."/json.lua")
+    local reducer=dofile(root.."/reducer.lua")
     local states={}
     local default_tree={kind="row",gap=0,children={
         {kind="slot",id="focus",size="50%",axis="column"},
         {kind="auto",axis="column",size="1fr"},
     }}
-    local spec=model.normalize(options.spec or {version=1,root=options.tree or default_tree})
+    local supplied=options.spec
+    if options.spec_path then
+        assert(not supplied and not options.tree,"choose one specification source")
+        local f=assert(io.open(options.spec_path,"rb"))
+        local bytes=f:read(65537)
+        f:close()
+        supplied=json.decode(bytes)
+    end
+    local spec=model.normalize(supplied or {version=1,root=options.tree or default_tree})
     local tree=spec.root
     local function identity(target)
         local w=target.window
@@ -33,14 +43,8 @@ return function(hl, root, options)
             if not id or by[id] then return nil end
             ids[#ids+1]=id; by[id]=t
         end
-        table.sort(ids)
-        if table.concat(ids,",")~=table.concat(s.windows,",") then s.revision=s.revision+1 end
-        s.windows=ids
-        local available={}
-        for _,id in ipairs(ids) do available[id]=true end
-        for _,list in pairs(s.occupancy) do
-            for i=#list,1,-1 do if not available[list[i]] then table.remove(list,i) end end
-        end
+        s=reducer.sync(s,ids,ctx.area)
+        states[key]=s
         return s,by
     end
     local function plan(ctx,s)
@@ -66,7 +70,7 @@ return function(hl, root, options)
             local s=state(ctx)
             if not s then return "strata: missing window identity" end
             local command,slot,mode=msg:match("^(%S+)%s*(%S*)%s*(%S*)$")
-            if command=="clear" then s.occupancy={}; s.revision=s.revision+1; return true end
+            if command=="clear" then states[s.workspace]=reducer.clear(s); return true end
             if command~="assign" then return "strata: use assign SLOT replace|share or clear" end
             local active
             local focused=hl.get_active_window()

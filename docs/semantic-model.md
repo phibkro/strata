@@ -13,3 +13,9 @@ Specification = durable intent; instance = live workspace identity, revision, wi
 The Lua model exports normalize, serialize, workspace and instance. Serialization sorts object keys and normalizes defaults; JSON decoding, schema migration, template storage integration and full reducer semantics are subsequent slices. The current serialization implementation is limited to the restricted schema. Unsupported future versions are rejected, not guessed.
 
 The provider validates the specification once at registration. Geometry still uses the existing pure planner. This is the first M1 slice, not a completed milestone. The existing legacy grid/preset formats remain unchanged.
+
+## Lifecycle and reactive transitions
+
+The bounded decoder in engine/json.lua accepts the restricted canonical JSON subset (objects, arrays, numbers and unescaped schema strings). It deliberately rejects arbitrary JSON escapes, boolean/null values and duplicate keys. Use model.normalize(json.decode(bytes)) to validate loaded intent; unknown versions are rejected. The provider accepts options.spec_path to load a saved JSON file at registration. This enables round-tripping source files without evaluating Lua. Named-template CLI and per-workspace specification selection are still pending.
+
+engine/reducer.lua reconciles window membership and monitor workarea into a fresh runtime state. Geometry changes and membership changes invalidate previews via revision increments. Removed windows are pruned from occupancy, never from saved intent. Drop previews additionally carry workspace identity. The provider uses the reducer for target reconciliation and clear. Tests exercise 1,500 randomized state sequences. Full lifecycle events and compositor-side interactive previews remain pending.

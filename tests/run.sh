@@ -21,3 +21,5 @@ for file in engine/*.lua presets/*.lua; do luac -p "$file"; done
 lua tests/engine.lua
 
 lua tests/model.lua
+
+lua tests/lifecycle.lua

@@ -31,10 +31,11 @@ function M.preview(state,window,slot,mode)
     end
     dest[#dest+1]=window
     next[slot]=dest
-    return {revision=state.revision,occupancy=next,window=window,slot=slot,mode=mode}
+    return {workspace=state.workspace,revision=state.revision,occupancy=next,window=window,slot=slot,mode=mode}
 end
 function M.commit(state,preview)
+    assert(state.workspace==preview.workspace,"wrong workspace")
     assert(state.revision==preview.revision,"stale preview")
-    return {revision=state.revision+1,occupancy=copy(preview.occupancy),windows=state.windows,slots=state.slots}
+    return {workspace=state.workspace,revision=state.revision+1,occupancy=copy(preview.occupancy),windows=state.windows,slots=state.slots}
 end
 return M
