@@ -14,3 +14,5 @@ done
 lua tests/properties.lua layouts/layout.lua
 lua tests/fuzz.lua layouts/layout.lua
 python3 tests/mutation.py
+
+python3 tests/presets_test.py

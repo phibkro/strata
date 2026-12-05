@@ -6,7 +6,7 @@ import tempfile
 source = Path("layouts/layout.lua").read_text()
 mutations = [
     ("zero weight", "value <= 0", "value < 0"),
-    ("repeat limit", "count > MAX_TRACKS", "count > MAX_TRACKS + 1"),
+    ("repeat limit", "#weights + count > MAX_TRACKS", "#weights + count > MAX_TRACKS + 1"),
     ("rectangle validation", "cells[row][column] ~= area.name", "false"),
     ("arity check", "#grid.areas ~= target_count", "false"),
     ("weight scaling", "extent * cumulative / total", "extent * cumulative"),

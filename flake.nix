@@ -15,6 +15,18 @@
       pkgs = import nixpkgs { inherit system; };
       p = import ./nix/packages.nix { inherit pkgs; };
     in p // { default = p.strata; });
+    formatter = eachSystem (system: nixpkgs.legacyPackages.${system}.nixfmt);
+    devShells = eachSystem (system: let
+      pkgs = nixpkgs.legacyPackages.${system};
+    in {
+      default = pkgs.mkShell {
+        packages = with pkgs; [
+          lua lua-language-server stylua shellcheck shfmt bash-language-server
+          nixfmt statix deadnix nil python3 ruff pyright jq gawk
+          actionlint git
+        ];
+      };
+    });
     checks = eachSystem (system: let
       pkgs = import nixpkgs { inherit system; };
       hm = home-manager.lib.homeManagerConfiguration {
@@ -43,6 +55,14 @@
         touch "$out"
       '';
       home-manager = hm.activationPackage;
+      lint = pkgs.runCommand "strata-lint" {
+        nativeBuildInputs = with pkgs; [ shellcheck statix deadnix ruff actionlint git ];
+      } ''
+        cp -r ${self} src
+        cd src
+        bash tests/lint.sh
+        touch "$out"
+      '';
     } // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
       vm = import ./tests/vm.nix { inherit pkgs; };
     });

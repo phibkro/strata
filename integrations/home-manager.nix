@@ -31,6 +31,7 @@ let
       grid_bind = ${luaBind cfg.grid.binding},
       grid_command = ${luaString ("env STRATA_GRID_PRESETS=" + lib.escapeShellArg (lib.concatStringsSep "\n" cfg.grid.presets) + " " + lib.escapeShellArg "${p.hypr-layout-menu}/bin/hypr-layout-menu")},
     })
+    ${lib.optionalString (cfg.presets.enable && cfg.presets.binding != null) ''hl.bind(${luaString cfg.presets.binding}, hl.dsp.exec_cmd(${luaString "${p.strata-preset}/bin/strata-preset menu"}))''}
     ${lib.optionalString (cfg.layers.enable && cfg.layers.nextBinding != null) ''hl.bind(${luaString cfg.layers.nextBinding}, hl.dsp.exec_cmd(${luaString (cycle "next")}))''}
     ${lib.optionalString (cfg.layers.enable && cfg.layers.previousBinding != null) ''hl.bind(${luaString cfg.layers.previousBinding}, hl.dsp.exec_cmd(${luaString (cycle "prev")}))''}
     ${lib.optionalString (cfg.layers.enable && cfg.layers.autoHide) ''hl.on("hyprland.start", function() hl.exec_cmd(${luaString "${p.layer-autohide}/bin/layer-autohide"}) end)''}
@@ -69,6 +70,10 @@ in {
       binding = nullableBind (cfg.modifier + " + SHIFT + R");
       presets = mkOption { type = types.listOf types.str; default = [ "1 1" "1 2 1" "repeat(1,5)" "a b; a d; c c" ]; };
     };
+    presets = {
+      enable = mkOption { type = types.bool; default = cfg.grid.enable; };
+      binding = nullableBind (cfg.modifier + " + ALT + R");
+    };
     layers = {
       enable = mkOption { type = types.bool; default = true; };
       autoHide = mkOption { type = types.bool; default = false; };
@@ -78,10 +83,12 @@ in {
   };
   config = mkIf cfg.enable {
     assertions = [
+      { assertion = !cfg.presets.enable || cfg.grid.enable; message = "Strata presets require grid.enable."; }
       { assertion = builtins.length cfg.secondary.names <= 9 && lib.all (n: builtins.match "[a-zA-Z0-9_-]+" n != null) cfg.secondary.names && lib.unique cfg.secondary.names == cfg.secondary.names; message = "Strata requires at most nine unique safe secondary workspace names."; }
       { assertion = !cfg.layers.enable || cfg.secondary.names != []; message = "Disable Strata layer utilities when no secondary workspaces are configured."; }
     ];
     home.packages = lib.optionals cfg.resize.enable [ p.tile-ratio ]
+      ++ lib.optionals cfg.presets.enable [ p.strata-preset ]
       ++ lib.optionals cfg.grid.enable [ p.hypr-layout p.hypr-layout-menu ]
       ++ lib.optionals cfg.layers.enable [ p.current-layer p.layer-toggle p.layer-cycle p.layer-autohide ];
     xdg.configFile."hypr/strata/core/workspaces.lua".source = ../core/workspaces.lua;

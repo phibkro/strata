@@ -69,3 +69,6 @@ Derived from [homelab/hypr-rice](https://github.com/phibkro/homelab/tree/main/sr
 - [Unified layout language proposal (not implemented)](docs/layout-language.md)
 
 Run `bash tests/run.sh` with Lua, Bash, jq, GNU awk and Python installed, or `nix build .#checks.x86_64-linux.unit`. The real compositor test runs in a disposable VM with `nix build -L .#checks.x86_64-linux.vm`.
+
+- [Saved templates and workspace labels](docs/presets.md)
+- [Developer tools](docs/development.md)

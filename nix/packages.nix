@@ -12,13 +12,19 @@ let
   tile-ratio = script "tile-ratio" ../layouts/tile-ratio.sh [ hyprlandPackage pkgs.fuzzel pkgs.jq pkgs.gawk pkgs.coreutils ];
   hypr-layout = script "hypr-layout" ../layouts/hypr-layout.sh [ hyprlandPackage pkgs.coreutils ];
   hypr-layout-menu = script "hypr-layout-menu" ../layouts/hypr-layout-menu.sh [ hypr-layout pkgs.fuzzel ];
+  strata-preset = pkgs.writeShellScriptBin "strata-preset" ''
+    export PATH=${lib.makeBinPath [ pkgs.python3 pkgs.lua pkgs.fuzzel hyprlandPackage hypr-layout ]}:$PATH
+    export STRATA_LAYOUT_VALIDATOR=${../presets/validate.lua}
+    export STRATA_LAYOUT_CORE=${../layouts/layout.lua}
+    exec python3 ${../presets/strata-preset.py} "$@"
+  '';
   strata = pkgs.symlinkJoin {
     name = "strata";
-    paths = [ current-layer layer-toggle layer-cycle layer-autohide tile-ratio hypr-layout hypr-layout-menu ];
+    paths = [ current-layer layer-toggle layer-cycle layer-autohide tile-ratio hypr-layout hypr-layout-menu strata-preset ];
     postBuild = ''
       mkdir -p "$out/share/strata"
       cp -r ${../core} "$out/share/strata/core"
       cp -r ${../layouts} "$out/share/strata/layouts"
     '';
   };
-in { inherit strata current-layer layer-toggle layer-cycle layer-autohide tile-ratio hypr-layout hypr-layout-menu; }
+in { inherit strata current-layer layer-toggle layer-cycle layer-autohide tile-ratio hypr-layout hypr-layout-menu strata-preset; }
