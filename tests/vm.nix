@@ -13,6 +13,7 @@ in pkgs.testers.runNixOSTest {
       hl.config({ cursor = { no_hardware_cursors = true }, general = { gaps_out = 8 } })
       dofile("${../core/workspaces.lua}")(hl, { grid = true })
       dofile("${../layouts/rice.lua}")(hl, "${../layouts/layout.lua}", "dwindle")
+      dofile("${../engine}/provider.lua")(hl, "${../engine}")
     '';
     virtualisation = {
       qemu.options = [ "-vga none" "-device virtio-gpu-pci" ];
@@ -88,6 +89,20 @@ in pkgs.testers.runNixOSTest {
         dispatch('hl.dsp.focus({ workspace = 2 })')
         active("2","")
         dispatch('hl.dsp.focus({ workspace = 1 })')
+        active("1","")
+        check("clients", '([.[] | select(.workspace.name=="1")] | length)==2')
+    with subtest("experimental provider reserves an empty slot"):
+        run("hyprctl -r eval " + shlex.quote('hl.workspace_rule({workspace="1",layout="lua:strata"})'))
+        check("workspaces", 'any(.[]; .name=="1" and .tiledLayout=="lua:strata")')
+        check("clients", '([.[] | select(.workspace.name=="1") | .at[0]] | max) - ([.[] | select(.workspace.name=="1") | .at[0]] | min) < 8')
+        check("clients", '([.[] | select(.workspace.name=="1") | .at[1]] | max) - ([.[] | select(.workspace.name=="1") | .at[1]] | min) > 50')
+    with subtest("experimental provider keeps secondary state separate"):
+        run("layer-toggle music")
+        active("1","special:music")
+        run("hyprctl -r eval " + shlex.quote('hl.workspace_rule({workspace="special:music",layout="lua:strata"})'))
+        check("workspaces", 'any(.[]; .name=="special:music" and .tiledLayout=="lua:strata")')
+        check("clients", '([.[] | select(.workspace.name=="special:music")] | length)==1')
+        run("layer-toggle music")
         active("1","")
         check("clients", '([.[] | select(.workspace.name=="1")] | length)==2')
     machine.screenshot("strata-final")

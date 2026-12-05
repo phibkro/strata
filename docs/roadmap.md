@@ -6,12 +6,12 @@ Goal: a usable, verified Hyprland desktop with dynamic tiling that can be progre
 
 - [x] Portable core, Home Manager module and flake package.
 - [x] Fast tests, Nix builds, static-analysis gate and isolated real-compositor VM.
-- [ ] All four CI jobs green on the same revision.
+- [x] All four CI jobs green on the same revision (ccba5f4, run 47520075155).
 - [ ] Commit flake.lock and verify reproducibility.
 - [ ] Require PRs and lint/fast/nix/vm checks on main (repository owner must configure rules).
 - [ ] Validate experimental provider on real Hyprland, including primary and secondary workspaces.
 
-Evidence: CI run 47505901369: fast and nix passed; lint failed on Nix style diagnostics; VM reached grid application but workspace selector was not a string. Fix those before advancing.
+Evidence: [run 47520075155](https://github.com/phibkro/strata/actions/runs/47520075155) passed all four jobs on ccba5f4. The lock is reconstructed from the successful Nix input-resolution logs and Git commit timestamps; validate it in the next CI run with lock updates disabled. Experimental provider VM coverage now checks registration, reserved-slot geometry and primary/secondary membership isolation; assignment and drag gestures still require additional tests.
 
 ## M1 — Canonical semantic model
 
