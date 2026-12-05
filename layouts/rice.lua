@@ -52,7 +52,8 @@ return function(hl, layout_path, native_layout)
     end
 
     local function usable_stable_id(value)
-        return type(value) == "number" and value > 0 and value % 1 == 0
+        return (type(value) == "number" and value > 0 and value % 1 == 0)
+            or (type(value) == "string" and value:match("^[0-9a-fA-F]+$") and value:match("[1-9a-fA-F]"))
     end
 
     local function capture_windows(workspace)
@@ -82,7 +83,7 @@ return function(hl, layout_path, native_layout)
         table.sort(windows, function(left, right)
             if left.at.y ~= right.at.y then return left.at.y < right.at.y end
             if left.at.x ~= right.at.x then return left.at.x < right.at.x end
-            return left.stable_id < right.stable_id
+            return tostring(left.stable_id) < tostring(right.stable_id)
         end)
         return windows
     end

@@ -25,6 +25,7 @@ let
       mkdir -p "$out/share/strata"
       cp -r ${../core} "$out/share/strata/core"
       cp -r ${../layouts} "$out/share/strata/layouts"
+      cp -r ${../engine} "$out/share/strata/engine"
     '';
   };
 in { inherit strata current-layer layer-toggle layer-cycle layer-autohide tile-ratio hypr-layout hypr-layout-menu strata-preset; }

@@ -11,6 +11,7 @@ let
   generated = ''
     local root = ${root}
     ${lib.optionalString cfg.grid.enable ''dofile(root .. "/layouts/rice.lua")(hl, root .. "/layouts/layout.lua", ${luaString cfg.layout})''}
+    ${lib.optionalString cfg.engine.enable ''dofile(root .. "/engine/provider.lua")(hl, root .. "/engine")''}
     dofile(root .. "/core/workspaces.lua")(hl, {
       mod = ${luaString cfg.modifier},
       primary_mod = ${luaString cfg.primary.modifier},
@@ -50,6 +51,7 @@ in {
       names = mkOption { type = types.listOf types.str; default = [ "music" "comms" "notes" "terminal" "system" "files" ]; };
       modifier = mkOption { type = types.str; default = cfg.modifier; };
     };
+    engine.enable = mkOption { type = types.bool; default = false; description = "Register experimental Strata recursive layout provider."; };
     manageLayout = mkOption { type = types.bool; default = true; };
     layout = mkOption { type = types.str; default = "dwindle"; };
     floatingBinding = nullableBind (cfg.modifier + " + V");
@@ -94,6 +96,7 @@ in {
     xdg.configFile."hypr/strata/core/workspaces.lua".source = ../core/workspaces.lua;
     xdg.configFile."hypr/strata/core/workspaces.conf".source = ../core/workspaces.conf;
     xdg.configFile."hypr/strata/layouts".source = ../layouts;
+    xdg.configFile."hypr/strata/engine".source = ../engine;
     xdg.configFile."hypr/strata/init.lua".text = generated;
   };
 }

@@ -1,0 +1,21 @@
+# Compositional constraint layout engine
+
+Design: borrow CSS layout algebra rather than the browser. A workspace owns a tree of containers, semantic slots and residual automatic regions. Tiled windows participate; floating windows are outside the tree. Workspace depth (primary/secondary) is independent of geometry. Use logical coordinates, explicit gaps, fixed px, percentages and fr units. Percentages in the first implementation refer to track space after gaps; this intentionally differs from full CSS percentage behavior. Flex grow/shrink/basis, minmax, grid spans and intrinsic sizing are future work. Do not implement CSS cascade, typography, inline layout, margin collapse or scrolling document semantics.
+
+## Current vertical slice
+
+Pure Lua geometry supports nested row/column containers, reserved slots, one residual automatic region, fixed logical sizes, percentages and fractional distribution. A slot can hold several windows distributed along a chosen axis. Empty slots reserve space. Infeasible sizes fail validation. The existing weighted grid provider remains available.
+
+Enable experimental provider with programs.strata.engine.enable = true; select it with programs.strata.layout = "lua:strata". Or manually load engine/provider.lua with (hl, path-to-engine). Default tree reserves a left focus slot (50%) and assigns unmatched windows to the right column. Use Hyprland layout messages "assign focus replace", "assign focus share", and "clear". Replace moves displaced occupants into residual allocation; share retains them. Neither closes, floats or transfers a window. The provider is opt-in and not yet verified in a running compositor. The current fallback is equal columns.
+
+## Direct manipulation design
+
+A drag is a transaction: begin (capture window identity, workspace identity, layout revision, geometry), hover (hit-test slots), select mode (replace/share), preview (solve candidate tree without mutating live state), drop (validate revision and commit), cancel (discard candidate). A stale preview must not commit. Preview indicators should outline all available slots, highlight the hovered slot, show projected window rectangles and identify displaced windows. Distinguish unavailable targets and infeasible geometry. Modifier or keyboard action toggles mode without ending drag. Escape cancels. Default mode replace; share splits the target slot according to its axis. Dropping on an empty slot has the same effect in either mode. Divider dragging should edit a track constraint, not merely move a client rectangle.
+
+The pure drag module implements hit testing, replace/share preview and revision-checked commit. It does NOT yet connect to pointer events or draw a compositor overlay. Do not claim live drag/drop support. Hyprland's documented custom layout API provides recalculate/target:place and layout_msg; native drag event interception, preview rendering and safe cancellation need a dedicated verified adapter, potentially a layer-shell UI or compositor extension. Keep display overlays out of layout participation.
+
+## Next steps
+
+Typed DSL parser and serialization; general grid/recursive composition; bounded flex allocation and hard/soft constraints; slot collapse/fill policies; profile persistence; preview UI and pointer lifecycle; reactive topology handling; multi-monitor tests; divider editing and rollback. Use the same pure planner for preview and execution. No arbitrary code evaluation in the eventual user DSL.
+
+References: https://wiki.hypr.land/configuring/layouts/custom-layouts/ and https://www.w3.org/TR/css-flexbox-1/ and https://www.w3.org/TR/css-grid-1/.

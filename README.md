@@ -72,3 +72,5 @@ Run `bash tests/run.sh` with Lua, Bash, jq, GNU awk and Python installed, or `ni
 
 - [Saved templates and workspace labels](docs/presets.md)
 - [Developer tools](docs/development.md)
+
+- [Experimental compositional engine and drag transaction design](docs/compositional-engine.md)

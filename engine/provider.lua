@@ -1,0 +1,85 @@
+-- Opt-in Hyprland backend for a reserved slot + residual auto layout.
+return function(hl, root, options)
+    options=options or {}
+    local geometry=dofile(root.."/geometry.lua")
+    local drag=dofile(root.."/drag.lua")
+    local states={}
+    local tree=options.tree or {kind="row",gap=0,children={
+        {kind="slot",id="focus",size="50%",axis="column"},
+        {kind="auto",axis="column",size="1fr"},
+    }}
+    local function identity(target)
+        local w=target.window
+        if not w then return nil end
+        local id=w.stable_id
+        if id==nil or tostring(id)=="" or tostring(id)=="0" then id=w.address end
+        if id==nil then return nil end
+        return tostring(id)
+    end
+    local function state(ctx)
+        local first=ctx.targets[1]
+        local w=first and first.window
+        local ws=w and w.workspace
+        if not ws then return nil end
+        local key=tostring(ws.id)..":"..tostring(ws.name)
+        local s=states[key]
+        if not s then s={revision=0,occupancy={},windows={},slots={}}; states[key]=s end
+        local ids,by={},{}
+        for _,t in ipairs(ctx.targets) do
+            local id=identity(t)
+            if not id or by[id] then return nil end
+            ids[#ids+1]=id; by[id]=t
+        end
+        table.sort(ids)
+        if table.concat(ids,",")~=table.concat(s.windows,",") then s.revision=s.revision+1 end
+        s.windows=ids
+        local available={}
+        for _,id in ipairs(ids) do available[id]=true end
+        for _,list in pairs(s.occupancy) do
+            for i=#list,1,-1 do if not available[list[i]] then table.remove(list,i) end end
+        end
+        return s,by
+    end
+    local function plan(ctx,s)
+        return geometry.plan(tree,ctx.area,s.occupancy,s.windows)
+    end
+    local function fallback(ctx)
+        local n=#ctx.targets
+        for i,t in ipairs(ctx.targets) do
+            t:place({x=ctx.area.x+ctx.area.w*(i-1)/n,y=ctx.area.y,w=ctx.area.w/n,h=ctx.area.h})
+        end
+    end
+    hl.layout.register("strata",{
+        recalculate=function(ctx)
+            if #ctx.targets==0 then return end
+            local s,by=state(ctx)
+            if not s then fallback(ctx); return end
+            local ok,p=pcall(plan,ctx,s)
+            if not ok then fallback(ctx); return end
+            s.slots=p.slots
+            for id,b in pairs(p.windows) do by[id]:place(b) end
+        end,
+        layout_msg=function(ctx,msg)
+            local s=state(ctx)
+            if not s then return "strata: missing window identity" end
+            local command,slot,mode=msg:match("^(%S+)%s*(%S*)%s*(%S*)$")
+            if command=="clear" then s.occupancy={}; s.revision=s.revision+1; return true end
+            if command~="assign" then return "strata: use assign SLOT replace|share or clear" end
+            local active
+            for _,t in ipairs(ctx.targets) do if t.window and t.window.active then active=identity(t); break end end
+            if not active then return "strata: no active target" end
+            local ok,p=pcall(function()
+                s.slots=plan(ctx,s).slots
+                local preview=drag.preview(s,active,slot,mode=="" and "replace" or mode)
+                geometry.plan(tree,ctx.area,preview.occupancy,s.windows)
+                return drag.commit(s,preview)
+            end)
+            if not ok then return tostring(p) end
+            s.occupancy=p.occupancy; s.revision=p.revision
+            return true
+        end,
+    })
+    hl.on("workspace.removed",function(ws)
+        states[tostring(ws.id)..":"..tostring(ws.name)]=nil
+    end)
+end
