@@ -5,4 +5,4 @@ shellcheck --severity=error layers/current-layer layers/layer-toggle layers/laye
 ruff check --select E9,F63,F7,F82 presets tests
 statix check .
 deadnix --fail .
-actionlint
+actionlint .github/workflows/*.yml

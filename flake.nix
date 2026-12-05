@@ -23,7 +23,7 @@
         packages = with pkgs; [
           lua lua-language-server stylua shellcheck shfmt bash-language-server
           nixfmt statix deadnix nil python3 ruff pyright jq gawk
-          actionlint git
+          actionlint git pre-commit
         ];
       };
     });

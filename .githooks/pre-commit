@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+# Analyze the exact staged tree, not unrelated working-tree edits.
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+git checkout-index --all --prefix="$tmp/"
+cd "$tmp"
+nix develop "path:$tmp" --command bash tests/lint.sh
