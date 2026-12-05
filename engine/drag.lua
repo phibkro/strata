@@ -36,6 +36,7 @@ end
 function M.commit(state,preview)
     assert(state.workspace==preview.workspace,"wrong workspace")
     assert(state.revision==preview.revision,"stale preview")
-    return {workspace=state.workspace,revision=state.revision+1,occupancy=copy(preview.occupancy),windows=state.windows,slots=state.slots}
+    local verified=M.preview(state,preview.window,preview.slot,preview.mode)
+    return {workspace=state.workspace,revision=state.revision+1,occupancy=copy(verified.occupancy),windows=state.windows,slots=state.slots,area=state.area}
 end
 return M

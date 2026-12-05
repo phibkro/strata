@@ -19,3 +19,7 @@ The pure drag module implements hit testing, replace/share preview and revision-
 Typed DSL parser and serialization; general grid/recursive composition; bounded flex allocation and hard/soft constraints; slot collapse/fill policies; profile persistence; preview UI and pointer lifecycle; reactive topology handling; multi-monitor tests; divider editing and rollback. Use the same pure planner for preview and execution. No arbitrary code evaluation in the eventual user DSL.
 
 References: https://wiki.hypr.land/configuring/layouts/custom-layouts/ and https://www.w3.org/TR/css-flexbox-1/ and https://www.w3.org/TR/css-grid-1/.
+
+## Interaction sessions
+
+The unified provider exposes semantic assign SLOT replace|share, clear and undo layout messages. The pure interaction module supports begin, hover, preview, drop and undo; cancellation simply discards the session. A stale revision or workspace rejects the operation. Undo is one-step and invalidates on window/workarea changes. Live pointer capture and overlay rendering are not yet wired. Enable engine.enable to use semantic presets even without grid.enable; the shared backend is registered as lua:rice.

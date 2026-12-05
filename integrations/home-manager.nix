@@ -10,7 +10,7 @@ let
   root = ''os.getenv("HOME") .. "/.config/hypr/strata"'';
   generated = ''
     local root = ${root}
-    ${lib.optionalString cfg.grid.enable ''dofile(root .. "/layouts/rice.lua")(hl, root .. "/layouts/layout.lua", ${luaString cfg.layout})''}
+    ${lib.optionalString (cfg.grid.enable || cfg.engine.enable) ''dofile(root .. "/layouts/rice.lua")(hl, root .. "/layouts/layout.lua", ${luaString cfg.layout})''}
     ${lib.optionalString cfg.engine.enable ''dofile(root .. "/engine/provider.lua")(hl, root .. "/engine")''}
     dofile(root .. "/core/workspaces.lua")(hl, {
       mod = ${luaString cfg.modifier},
@@ -73,7 +73,7 @@ in {
       presets = mkOption { type = types.listOf types.str; default = [ "1 1" "1 2 1" "repeat(1,5)" "a b; a d; c c" ]; };
     };
     presets = {
-      enable = mkOption { type = types.bool; default = cfg.grid.enable; };
+      enable = mkOption { type = types.bool; default = cfg.grid.enable || cfg.engine.enable; };
       binding = nullableBind (cfg.modifier + " + ALT + R");
     };
     layers = {
@@ -85,13 +85,14 @@ in {
   };
   config = mkIf cfg.enable {
     assertions = [
-      { assertion = !cfg.presets.enable || cfg.grid.enable; message = "Strata presets require grid.enable."; }
+      { assertion = !cfg.presets.enable || cfg.grid.enable || cfg.engine.enable; message = "Strata presets require grid.enable or engine.enable."; }
       { assertion = builtins.length cfg.secondary.names <= 9 && lib.all (n: builtins.match "[a-zA-Z0-9_-]+" n != null) cfg.secondary.names && lib.unique cfg.secondary.names == cfg.secondary.names; message = "Strata requires at most nine unique safe secondary workspace names."; }
       { assertion = !cfg.layers.enable || cfg.secondary.names != []; message = "Disable Strata layer utilities when no secondary workspaces are configured."; }
     ];
     home.packages = lib.optionals cfg.resize.enable [ p.tile-ratio ]
       ++ lib.optionals cfg.presets.enable [ p.strata-preset ]
-      ++ lib.optionals cfg.grid.enable [ p.hypr-layout p.hypr-layout-menu ]
+      ++ lib.optionals (cfg.grid.enable || cfg.engine.enable) [ p.hypr-layout ]
+      ++ lib.optionals cfg.grid.enable [ p.hypr-layout-menu ]
       ++ lib.optionals cfg.layers.enable [ p.current-layer p.layer-toggle p.layer-cycle p.layer-autohide ];
     xdg.configFile = {
       "hypr/strata/core/workspaces.lua".source = ../core/workspaces.lua;

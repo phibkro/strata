@@ -25,3 +25,5 @@ lua tests/model.lua
 lua tests/lifecycle.lua
 
 lua tests/bounds.lua
+
+lua tests/interaction.lua

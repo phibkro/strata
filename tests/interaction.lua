@@ -1,0 +1,28 @@
+local g=dofile("engine/geometry.lua")
+local d=dofile("engine/drag.lua")
+local r=dofile("engine/reducer.lua")
+local m=dofile("engine/model.lua")
+local api=dofile("engine/interaction.lua").new(d,g)
+local tree={kind="row",children={{kind="slot",id="focus",size="50%"},{kind="auto"}}}
+local area={x=0,y=0,w=1000,h=600}
+local s=r.sync(m.instance("primary:1"),{"a","b","c"},area)
+s.slots=g.plan(tree,area,s.occupancy,s.windows).slots
+local session=api.begin(s,"a")
+assert(not api.hover(s,session,tree,800,200,"replace"))
+local preview=api.hover(s,session,tree,100,200,"replace")
+assert(preview.geometry.windows.a.x==0 and not s.occupancy.focus)
+local next,plan=api.drop(s,session,tree,"focus","replace")
+assert(plan.windows.a.x==preview.geometry.windows.a.x)
+assert(plan.windows.a.h==600)
+local shared,shared_plan=api.drop(next,api.begin(next,"b"),tree,"focus","share")
+assert(shared_plan.windows.a.h==300 and shared_plan.windows.b.h==300)
+local undone,undo_plan=api.undo(shared,next,tree)
+assert(undo_plan.windows.a.h==600 and undo_plan.windows.b.x==500)
+assert(undone.revision>shared.revision)
+assert(not pcall(api.drop,shared,session,tree,"focus","replace"))
+local stale=r.sync(shared,{"a","b"},area)
+assert(not pcall(api.undo,stale,next,tree))
+local forged=d.preview(s,"a","focus","replace")
+forged.occupancy.focus={"not-a-window"}
+assert(d.commit(s,forged).occupancy.focus[1]=="a")
+print("interaction session and undo checks passed")

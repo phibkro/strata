@@ -6,7 +6,8 @@ return function(hl, root, options)
     local model=dofile(root.."/model.lua")
     local json=dofile(root.."/json.lua")
     local reducer=dofile(root.."/reducer.lua")
-    local states={}
+    local interaction=dofile(root.."/interaction.lua").new(drag,geometry)
+    local states,history={},{}
     local default_tree={kind="row",gap=0,children={
         {kind="slot",id="focus",size="50%",axis="column"},
         {kind="auto",axis="column",size="1fr"},
@@ -61,6 +62,9 @@ return function(hl, root, options)
             t:place({x=ctx.area.x+ctx.area.w*(i-1)/n,y=ctx.area.y,w=ctx.area.w/n,h=ctx.area.h})
         end
     end
+    local function place(by,p)
+        for id,b in pairs(p.windows) do by[id]:place(b) end
+    end
     local methods={
         recalculate=function(ctx)
             if #ctx.targets==0 then return end
@@ -69,30 +73,38 @@ return function(hl, root, options)
             local ok,p=pcall(plan,ctx,s)
             if not ok then fallback(ctx); return end
             s.slots=p.slots
-            for id,b in pairs(p.windows) do by[id]:place(b) end
+            place(by,p)
         end,
         layout_msg=function(ctx,msg)
-            local s=state(ctx)
+            local s,by=state(ctx)
             if not s then return "strata: missing window identity" end
             local command,slot,mode=msg:match("^(%S+)%s*(%S*)%s*(%S*)$")
-            if command=="clear" then states[s.workspace]=reducer.clear(s); return true end
-            if command~="assign" then return "strata: use assign SLOT replace|share or clear" end
-            local active
-            local focused=hl.get_active_window()
-            for _,t in ipairs(ctx.targets) do
-                if focused and t.window and tostring(t.window.stable_id)==tostring(focused.stable_id) then
-                    active=identity(t); break
+            local tree=(specs[s.workspace] or spec).root
+            local ok,next,projected=pcall(function()
+                if command=="undo" then
+                    return interaction.undo(s,assert(history[s.workspace],"nothing to undo"),tree)
                 end
-            end
-            if not active then return "strata: no active target" end
-            local ok,p=pcall(function()
+                if command=="clear" then
+                    local cleared=reducer.clear(s)
+                    return cleared,plan(ctx,cleared)
+                end
+                assert(command=="assign","use assign SLOT replace|share, clear or undo")
+                local focused=hl.get_active_window()
+                local active
+                for _,t in ipairs(ctx.targets) do
+                    if focused and t.window and tostring(t.window.stable_id)==tostring(focused.stable_id) then
+                        active=identity(t); break
+                    end
+                end
+                assert(active,"no active target")
                 s.slots=plan(ctx,s).slots
-                local preview=drag.preview(s,active,slot,mode=="" and "replace" or mode)
-                geometry.plan((specs[s.workspace] or spec).root,ctx.area,preview.occupancy,s.windows)
-                return drag.commit(s,preview)
+                return interaction.drop(s,interaction.begin(s,active),tree,slot,mode=="" and "replace" or mode)
             end)
-            if not ok then return tostring(p) end
-            s.occupancy=p.occupancy; s.revision=p.revision
+            if not ok then return tostring(next) end
+            next.slots=projected.slots
+            place(by,projected)
+            history[s.workspace]=command~="undo" and s or nil
+            states[s.workspace]=next
             return true
         end,
     }
@@ -116,13 +128,15 @@ return function(hl, root, options)
         if old_state then states[key]=reducer.clear(old_state) end
         local ok,err=pcall(hl.workspace_rule,{workspace=selector,layout="lua:rice"})
         if not ok then specs[key]=old; states[key]=old_state; error(err) end
+        history[key]=nil
         return "ok"
     end
     if not _G.strata_rice_registered then hl.layout.register("rice",methods) end
     _G.strata_semantic_methods=methods
     _G.strata_semantic_selected=function(ws) return specs[workspace_key(ws)]~=nil end
-    _G.strata_semantic_reset=function(ws) specs[workspace_key(ws)]=nil; states[workspace_key(ws)]=nil end
+    _G.strata_semantic_reset=function(ws) specs[workspace_key(ws)]=nil; states[workspace_key(ws)]=nil; history[workspace_key(ws)]=nil end
     hl.on("workspace.removed",function(ws)
         states[workspace_key(ws)]=nil
+        history[workspace_key(ws)]=nil
     end)
 end

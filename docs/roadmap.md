@@ -9,7 +9,7 @@ Goal: a usable, verified Hyprland desktop with dynamic tiling that can be progre
 - [x] All four CI jobs green on the same revision (ccba5f4, run 47520075155).
 - [x] Commit flake.lock and verify pinned Nix build (run 47520330632).
 - [ ] Optional owner follow-up: require PRs and lint/fast/nix/vm checks on main. Explicitly not a development blocker.
-- [ ] Validate experimental provider on real Hyprland, including primary and secondary workspaces.
+- [x] Validate experimental provider on real Hyprland, including primary and secondary workspaces (run 47521577570).
 
 Evidence: [run 47520075155](https://github.com/phibkro/strata/actions/runs/47520075155) passed all four jobs on ccba5f4. The lock is reconstructed from the successful Nix input-resolution logs and Git commit timestamps; validate it in the next CI run with lock updates disabled. Experimental provider VM coverage now checks registration, reserved-slot geometry and primary/secondary membership isolation; assignment and drag gestures still require additional tests.
 
@@ -68,3 +68,5 @@ M2 increment: hard main-axis min/max constraints, bounded fractional distributio
 M0 diagnostic increment: select the experimental provider through startup workspace rules for primary 3 and secondary music, then independently verify runtime activation through the real template IPC on primary 4. VM failures now dump workspaces, layout registry, config errors and rolling log in addition to client geometry. Prior activation assertions remain; the runtime rule test now exercises the production IPC. No root cause claimed until CI completes.
 
 M0: diagnostic run 47521258270 reported lua:rice for both workspaces configured with lua:strata, despite distinct registration names. Adopt a single registered provider with explicit per-workspace semantic dispatch as a compatibility strategy. VM tests verify semantic geometry, not just the provider label. This is a workaround for observed behavior, not proof of the upstream cause. Runtime tests pending.
+
+M0 verified: run 47521577570 passed all four gates for the unified provider. M4 increment: pure begin/hover/preview/drop/undo sessions, recomputed commit tokens, one-step workspace-local undo, and immediate geometry application through layout messages. Real input and rendered previews remain pending. The new revision must pass CI before claiming verification.
