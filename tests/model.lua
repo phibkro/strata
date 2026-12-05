@@ -1,0 +1,26 @@
+local m=dofile("engine/model.lua")
+local tree={kind="row",children={{kind="slot",id="focus",size="50%"},{kind="auto",size="1fr"}}}
+local spec={version=1,root=tree}
+local normalized=m.normalize(spec)
+assert(normalized.root.children[1].axis=="column")
+assert(tree.children[1].axis==nil)
+local serialized=m.serialize(spec)
+assert(serialized==m.serialize(normalized))
+assert(serialized=='{"root":{"children":[{"axis":"column","id":"focus","kind":"slot","size":"50%"},{"axis":"column","kind":"auto","size":"1fr"}],"kind":"row"},"version":1}')
+local a=m.instance(m.workspace("primary","1"))
+local b=m.instance(m.workspace("secondary","1"))
+a.occupancy.focus={"window-1"}
+assert(not b.occupancy.focus and a.workspace~=b.workspace)
+assert(not m.serialize(spec):find("window%-1"))
+local function rejects(root)
+    assert(not pcall(m.normalize,{version=1,root=root}))
+end
+rejects({kind="slot",id="a",size="4em"})
+rejects({kind="slot",id="a",size="0fr"})
+rejects({kind="slot",id="a",axis="diagonal"})
+rejects({kind="slot",id="a",windows={"x"}})
+rejects({kind="row",children={{kind="slot",id="a"},{kind="slot",id="a"}}})
+rejects({kind="row",children={{kind="auto"},{kind="auto"}}})
+rejects({kind="row",children={}})
+assert(not pcall(m.normalize,{version=2,root=tree}))
+print("canonical layout model checks passed")

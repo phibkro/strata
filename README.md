@@ -78,3 +78,5 @@ Run `bash tests/run.sh` with Lua, Bash, jq, GNU awk and Python installed, or `ni
 ## Development roadmap
 
 [Strata 0.1 milestones and acceptance criteria](docs/roadmap.md) guide development. Start with stabilization; experimental layout features remain opt-in until verified.
+
+- [Canonical semantic model](docs/semantic-model.md)

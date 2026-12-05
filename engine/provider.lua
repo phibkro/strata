@@ -3,11 +3,14 @@ return function(hl, root, options)
     options=options or {}
     local geometry=dofile(root.."/geometry.lua")
     local drag=dofile(root.."/drag.lua")
+    local model=dofile(root.."/model.lua")
     local states={}
-    local tree=options.tree or {kind="row",gap=0,children={
+    local default_tree={kind="row",gap=0,children={
         {kind="slot",id="focus",size="50%",axis="column"},
         {kind="auto",axis="column",size="1fr"},
     }}
+    local spec=model.normalize(options.spec or {version=1,root=options.tree or default_tree})
+    local tree=spec.root
     local function identity(target)
         local w=target.window
         if not w then return nil end
@@ -21,9 +24,9 @@ return function(hl, root, options)
         local w=first and first.window
         local ws=w and w.workspace
         if not ws then return nil end
-        local key=tostring(ws.id)..":"..tostring(ws.name)
+        local key=model.workspace(ws.special and "secondary" or "primary",tostring(ws.id)..":"..tostring(ws.name))
         local s=states[key]
-        if not s then s={revision=0,occupancy={},windows={},slots={}}; states[key]=s end
+        if not s then s=model.instance(key); states[key]=s end
         local ids,by={},{}
         for _,t in ipairs(ctx.targets) do
             local id=identity(t)
@@ -80,6 +83,6 @@ return function(hl, root, options)
         end,
     })
     hl.on("workspace.removed",function(ws)
-        states[tostring(ws.id)..":"..tostring(ws.name)]=nil
+        states[model.workspace(ws.special and "secondary" or "primary",tostring(ws.id)..":"..tostring(ws.name))]=nil
     end)
 end

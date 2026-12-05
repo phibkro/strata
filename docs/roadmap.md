@@ -19,6 +19,8 @@ Separate versioned, serializable layout specification (containers, units, constr
 
 Acceptance: round-trip templates without live window identifiers; reject invalid trees, duplicate slots and unsupported units; independently retain primary and secondary layouts. Add schema migration and deterministic serialization tests.
 
+Initial M1 slice: versioned normalized layout model, deterministic serialization, namespace-separated instances, provider integration and regression tests. JSON decoding, migration and persistent template round-trip remain pending. See [semantic model](semantic-model.md).
+
 ## M2 — Compositional algebra
 
 Start with recursive row/column, semantic slots, residual auto allocation, px/%/fr, gaps, min/max and bounded flex growth/shrink. Integrate named grid areas into the same tree; defer full CSS compatibility, stack/tab semantics and arbitrary cross-tree relational constraints until useful. Keep native Dwindle as default and experimental provider opt-in.

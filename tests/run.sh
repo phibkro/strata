@@ -19,3 +19,5 @@ python3 tests/presets_test.py
 
 for file in engine/*.lua presets/*.lua; do luac -p "$file"; done
 lua tests/engine.lua
+
+lua tests/model.lua
