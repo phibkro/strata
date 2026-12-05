@@ -9,7 +9,7 @@ import sys
 
 
 def rpc(name, *args):
-    if name not in {"begin", "preview", "drop", "cancel"}:
+    if name not in {"begin", "preview", "drop", "cancel", "resize_preview", "resize_commit"}:
         raise ValueError("unknown interaction operation")
     if any(not re.fullmatch(r"[A-Za-z0-9_-]+", a) for a in args):
         raise ValueError("unsafe interaction argument")

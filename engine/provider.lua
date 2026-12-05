@@ -7,6 +7,7 @@ return function(hl, root, options)
     local json=dofile(root.."/json.lua")
     local reducer=dofile(root.."/reducer.lua")
     local interaction=dofile(root.."/interaction.lua").new(drag,geometry)
+    local divider=dofile(root.."/divider.lua").new(model,geometry)
     local states,history={},{}
     local sessions={}
     local serial=0
@@ -89,15 +90,29 @@ return function(hl, root, options)
             local s,by=state(ctx)
             if not s then return "strata: missing window identity" end
             local command,slot,mode=msg:match("^(%S+)%s*(%S*)%s*(%S*)$")
-            local tree=(specs[s.workspace] or spec).root
+            local current_spec=specs[s.workspace] or spec
+            local tree=current_spec.root
+            local candidate=current_spec
             local ok,next,projected=pcall(function()
                 if command=="drop" then
                     local session=assert(sessions[slot],"unknown session")
                     assert(session.preview and session.workspace==s.workspace,"no valid preview")
                     return interaction.drop(s,session,tree,session.preview.token.slot,session.preview.token.mode)
                 end
+                if command=="resize" then
+                    local session=assert(sessions[slot],"unknown session")
+                    assert(session.workspace==s.workspace and session.revision==s.revision,"stale resize")
+                    local edit=assert(session.resize,"no valid resize preview")
+                    local validated=divider.preview(current_spec,s,edit.id,edit.delta)
+                    candidate=validated.spec
+                    local next=reducer.sync(s,s.windows,s.area)
+                    next.revision=s.revision+1
+                    return next,validated.geometry
+                end
                 if command=="undo" then
-                    return interaction.undo(s,assert(history[s.workspace],"nothing to undo"),tree)
+                    local previous=assert(history[s.workspace],"nothing to undo")
+                    candidate=previous.spec
+                    return interaction.undo(s,previous.state,candidate.root)
                 end
                 if command=="clear" then
                     local cleared=reducer.clear(s)
@@ -116,14 +131,15 @@ return function(hl, root, options)
                 return interaction.drop(s,interaction.begin(s,active),tree,slot,mode=="" and "replace" or mode)
             end)
             if not ok then
-                if command=="drop" then drop_results[slot]={error=tostring(next)} end
+                if command=="drop" or command=="resize" then drop_results[slot]={error=tostring(next)} end
                 return tostring(next)
             end
             next.slots=projected.slots
             place(by,projected)
-            history[s.workspace]=command~="undo" and s or nil
+            history[s.workspace]=command~="undo" and {state=s,spec=current_spec} or nil
+            specs[s.workspace]=candidate
             states[s.workspace]=next
-            if command=="drop" then
+            if command=="drop" or command=="resize" then
                 sessions[slot]=nil
                 drop_results[slot]={geometry=projected}
             end
@@ -156,11 +172,13 @@ return function(hl, root, options)
         sessions={}
         sessions[token]=session
         return encode({token=token,workspace=key,window=id,area={x=s.area.x,y=s.area.y,w=s.area.w,h=s.area.h},slots=s.slots,
-            windows=geometry.plan(specs[key].root,s.area,s.occupancy,s.windows).windows})
+            windows=geometry.plan(specs[key].root,s.area,s.occupancy,s.windows).windows,
+            dividers=geometry.plan(specs[key].root,s.area,s.occupancy,s.windows).dividers})
     end
     _G.strata_interaction_preview=function(token,slot,mode)
         local session=assert(sessions[token],"unknown session")
         session.preview=nil
+        session.resize=nil
         local key,s=active_context()
         assert(key==session.workspace,"workspace changed")
         local preview=interaction.preview(s,session,specs[key].root,slot,mode)
@@ -180,6 +198,31 @@ return function(hl, root, options)
         assert(not result.error,result.error)
         return encode(result.geometry)
     end
+    _G.strata_resize_preview=function(token,id,delta)
+        local session=assert(sessions[token],"unknown session")
+        session.resize=nil
+        session.preview=nil
+        local key,s=active_context()
+        assert(key==session.workspace and s.revision==session.revision,"stale resize")
+        assert(type(delta)=="string" and delta:match("^%-?%d+$"),"expected integer logical pixels")
+        delta=tonumber(delta)
+        local edit=divider.preview(specs[key],s,id,delta)
+        session.resize={id=id,delta=delta}
+        return encode(edit.geometry)
+    end
+    _G.strata_resize_commit=function(token)
+        local session=assert(sessions[token],"unknown session")
+        local key,s=active_context()
+        assert(key==session.workspace and s.revision==session.revision,"stale resize")
+        assert(session.resize,"no valid resize preview")
+        drop_results[token]=nil
+        hl.dispatch(hl.dsp.layout("resize "..token))
+        local result=drop_results[token]
+        drop_results[token]=nil
+        assert(result,"layout did not acknowledge resize")
+        assert(not result.error,result.error)
+        return encode(result.geometry)
+    end
     _G.strata_interaction_cancel=function(token)
         sessions[token]=nil
         return "ok"
@@ -190,7 +233,7 @@ return function(hl, root, options)
         assert(type(request)=="string" and request:match("^[a-f0-9]+$") and #request==32,"invalid request")
         local runtime=assert(os.getenv("XDG_RUNTIME_DIR"),"no runtime directory")
         local path=runtime.."/strata-rpc-"..request.."/reply"
-        local methods_by_name={begin=_G.strata_interaction_begin,preview=_G.strata_interaction_preview,drop=_G.strata_interaction_drop,cancel=_G.strata_interaction_cancel}
+        local methods_by_name={begin=_G.strata_interaction_begin,preview=_G.strata_interaction_preview,drop=_G.strata_interaction_drop,resize_preview=_G.strata_resize_preview,resize_commit=_G.strata_resize_commit,cancel=_G.strata_interaction_cancel}
         local ok,result=pcall(function()
             return assert(methods_by_name[operation],"unknown operation")(a,b,c)
         end)

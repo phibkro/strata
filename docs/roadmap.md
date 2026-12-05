@@ -94,3 +94,5 @@ M4: run 47525152229 passed fast, lint and Nix but VM driver type checking reject
 M4: run 47525535980 passed lint, fast and Nix; VM reached the pointer journey but rejected the legacy movecursor dispatcher. Use the documented Lua hl.dsp.cursor.move dispatcher and explicitly check cursor coordinates before input. QEMU mouse commands remain in place; actual pointer commit still needs runtime verification.
 
 M4: run 47525745397 passed all four jobs, including native pointer placement and Tab share mode. Added pure adjacent-track divider discovery and constraint-edit previews, with deterministic tests for geometry, min bounds and scaling. Divider edits intentionally convert the affected sibling group to percentages; existing min/max remain authoritative. No compositor commit or GUI divider gesture yet. Native hold-drag initiation remains pending.
+
+M4: divider transactions through acknowledged compositor dispatch; resize preview/commit RPC, revision checks, unified spec+occupancy undo history. Real VM tests compare preview and commit, check actual window widths and restore previous constraint geometry. GUI divider handles and persistence pending; CI pending.

@@ -193,6 +193,24 @@ in pkgs.testers.runNixOSTest {
         except Exception:
             print(machine.execute("cat /tmp/strata-overlay.log")[1])
             raise
+    with subtest("divider transaction preserves occupancy and undo restores constraints"):
+        session = json.loads(run("strata-interact rpc begin " + shlex.quote(selected)))
+        token = session["token"]
+        before = session["windows"]
+        d = session["dividers"]["root_d1"]
+        preview = json.loads(run("strata-interact rpc resize_preview " + shlex.quote(token) + " root_d1 80"))
+        assert abs(preview["dividers"]["root_d1"]["position"] - d["position"] - 80) < 0.001
+        assert set(preview["windows"]) == set(before)
+        assert all(abs(preview["windows"][k]["w"] - before[k]["w"] - 80) < 0.001 for k in before)
+        committed = json.loads(run("strata-interact rpc resize_commit " + shlex.quote(token)))
+        assert committed == preview
+        expected = preview["windows"][selected]["w"]
+        check("clients", 'all(.[] | select(.workspace.name=="3"); (.size[0] > ' + str(expected-32) + ' and .size[0] <= ' + str(expected+2) + '))')
+        dispatch('hl.dsp.layout("undo")')
+        restored = json.loads(run("strata-interact rpc begin " + shlex.quote(selected)))
+        assert restored["windows"] == before
+        assert restored["dividers"]["root_d1"] == d
+        run("strata-interact rpc cancel " + shlex.quote(restored["token"]))
     with subtest("experimental provider keeps secondary state separate"):
         dispatch('hl.dsp.focus({ workspace = 1 })')
         run("layer-toggle music")
