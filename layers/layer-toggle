@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+name=${1:?usage: layer-toggle NAME}
+[[ $name =~ ^[a-zA-Z0-9_-]+$ ]] || exit 64
+hyprctl dispatch "hl.dsp.workspace.toggle_special(\"$name\")" >/dev/null
+if [[ $(current-layer) == "$name" ]] && command -v notify-send >/dev/null; then
+    notify-send -a layer-osd "${name^}" || true
+fi

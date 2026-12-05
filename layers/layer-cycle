@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+read -r -a tags <<< "${STRATA_TAGS:-browser term music notes comms files}"
+n=${#tags[@]}
+(( n > 0 )) || exit 64
+for name in "${tags[@]}"; do [[ $name =~ ^[a-zA-Z0-9_-]+$ ]] || exit 64; done
+current=$(current-layer)
+idx=-1
+for i in "${!tags[@]}"; do
+    if [[ ${tags[$i]} == "$current" ]]; then idx=$i; break; fi
+done
+case "${1:-next}" in
+    next) target=$(( (idx + 1) % n ));;
+    prev) if (( idx == -1 )); then target=$((n - 1)); else target=$(( (idx - 1 + n) % n )); fi;;
+    *) exit 64;;
+esac
+name=${tags[$target]}
+[[ $name != "$current" ]] || exit 0
+hyprctl dispatch "hl.dsp.focus({ workspace = \"special:$name\" })" >/dev/null
+if command -v notify-send >/dev/null; then notify-send -a layer-osd "${name^}" || true; fi
