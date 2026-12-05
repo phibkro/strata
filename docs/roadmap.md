@@ -78,3 +78,5 @@ M4: run 47522100184 passed lint, fast and Nix but failed preview IPC JSON decodi
 M4: run 47522913536 showed begin IPC returned literal ok rather than JSON; lint, fast and Nix passed. Implement explicit per-request runtime-directory replies and exercise the production client in VM. Await CI before claiming the transport fixed.
 
 M4: explicit response transport verified by all four CI jobs in run 47523165643. Drop now uses documented layout dispatch plus callback acknowledgement, with real VM assertions for projected/committed plan equality, replace, share and undo. Tk selector requests drop on click. Native layer-shell and input tests still pending.
+
+M4 increment: native Wayland overlay using GTK3 layer-shell, shared Python RPC client and configurable modal binding added. Geometry is output-local with no exclusive workarea reservation. Native hold-drag initiation and automated input tests pending. Previous drop VM still running when committed.

@@ -21,11 +21,18 @@ let
   '';
   strata-interact = pkgs.writeShellScriptBin "strata-interact" ''
     export PATH=${lib.makeBinPath [ (pkgs.python3.withPackages (ps: [ ps.tkinter ])) hyprlandPackage ]}:$PATH
-    exec python3 ${../presets/strata-interact.py} "$@"
+    exec python3 ${../presets}/strata-interact.py "$@"
+  '';
+  strata-overlay = pkgs.writeShellScriptBin "strata-overlay" ''
+    export PATH=${lib.makeBinPath [ (pkgs.python3.withPackages (ps: [ ps.pygobject3 ps.pycairo ])) hyprlandPackage ]}:$PATH
+    export GI_TYPELIB_PATH=${lib.makeSearchPath "lib/girepository-1.0" [ pkgs.gtk3 pkgs.gtk-layer-shell pkgs.glib pkgs.gobject-introspection pkgs.pango pkgs.gdk-pixbuf pkgs.atk pkgs.harfbuzz ]}:${"$"}{GI_TYPELIB_PATH:-}
+    export LD_LIBRARY_PATH=${lib.makeLibraryPath [ pkgs.gtk3 pkgs.gtk-layer-shell ]}:${"$"}{LD_LIBRARY_PATH:-}
+    export GDK_BACKEND=wayland
+    exec python3 ${../presets}/strata-overlay.py "$@"
   '';
   strata = pkgs.symlinkJoin {
     name = "strata";
-    paths = [ current-layer layer-toggle layer-cycle layer-autohide tile-ratio hypr-layout hypr-layout-menu strata-preset strata-interact ];
+    paths = [ current-layer layer-toggle layer-cycle layer-autohide tile-ratio hypr-layout hypr-layout-menu strata-preset strata-interact strata-overlay ];
     postBuild = ''
       mkdir -p "$out/share/strata"
       cp -r ${../core} "$out/share/strata/core"
@@ -33,4 +40,4 @@ let
       cp -r ${../engine} "$out/share/strata/engine"
     '';
   };
-in { inherit strata current-layer layer-toggle layer-cycle layer-autohide tile-ratio hypr-layout hypr-layout-menu strata-preset strata-interact; }
+in { inherit strata current-layer layer-toggle layer-cycle layer-autohide tile-ratio hypr-layout hypr-layout-menu strata-preset strata-interact strata-overlay; }

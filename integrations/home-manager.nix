@@ -32,6 +32,7 @@ let
       grid_bind = ${luaBind cfg.grid.binding},
       grid_command = ${luaString ("env STRATA_GRID_PRESETS=" + lib.escapeShellArg (lib.concatStringsSep "\n" cfg.grid.presets) + " " + lib.escapeShellArg "${p.hypr-layout-menu}/bin/hypr-layout-menu")},
     })
+    ${lib.optionalString (cfg.engine.enable && cfg.engine.interactionBinding != null) ''hl.bind(${luaString cfg.engine.interactionBinding}, hl.dsp.exec_cmd(${luaString "${p.strata-overlay}/bin/strata-overlay"}))''}
     ${lib.optionalString (cfg.presets.enable && cfg.presets.binding != null) ''hl.bind(${luaString cfg.presets.binding}, hl.dsp.exec_cmd(${luaString "${p.strata-preset}/bin/strata-preset menu"}))''}
     ${lib.optionalString (cfg.layers.enable && cfg.layers.nextBinding != null) ''hl.bind(${luaString cfg.layers.nextBinding}, hl.dsp.exec_cmd(${luaString (cycle "next")}))''}
     ${lib.optionalString (cfg.layers.enable && cfg.layers.previousBinding != null) ''hl.bind(${luaString cfg.layers.previousBinding}, hl.dsp.exec_cmd(${luaString (cycle "prev")}))''}
@@ -52,6 +53,7 @@ in {
       modifier = mkOption { type = types.str; default = cfg.modifier; };
     };
     engine.enable = mkOption { type = types.bool; default = false; description = "Register experimental Strata recursive layout provider."; };
+    engine.interactionBinding = nullableBind (cfg.modifier + " + SHIFT + S");
     manageLayout = mkOption { type = types.bool; default = true; };
     layout = mkOption { type = types.str; default = "dwindle"; };
     floatingBinding = nullableBind (cfg.modifier + " + V");
@@ -90,6 +92,7 @@ in {
       { assertion = !cfg.layers.enable || cfg.secondary.names != []; message = "Disable Strata layer utilities when no secondary workspaces are configured."; }
     ];
     home.packages = lib.optionals cfg.resize.enable [ p.tile-ratio ]
+      ++ lib.optionals cfg.engine.enable [ p.strata-overlay ]
       ++ lib.optionals cfg.presets.enable [ p.strata-preset ]
       ++ lib.optionals (cfg.grid.enable || cfg.engine.enable) [ p.hypr-layout ]
       ++ lib.optionals cfg.grid.enable [ p.hypr-layout-menu ]

@@ -39,3 +39,7 @@ Run 47522913536 demonstrated that eval returns `ok` rather than the Lua function
 ### Drop execution
 
 `strata-interact rpc drop TOKEN` checks the active workspace, session revision and last preview, invokes the compositor's documented hl.dispatch(hl.dsp.layout(...)) dispatcher, and requires explicit acknowledgement from the layout callback. It returns committed geometry rather than treating eval's generic ok as success. Clicking a valid graphical preview now requests this operation. The temporary Tk frontend uses an override-redirect window to avoid ordinary tiled participation; focus and input behavior under XWayland remain unverified. The VM exercises actual replace/share geometry and undo, in addition to non-mutating previews.
+
+### Native preview surface
+
+`strata-overlay` uses GTK3 layer-shell on the output containing the layout workarea, with overlay-layer anchoring, exclusive keyboard focus while active and no reserved workspace area. It draws compositor-provided rectangles in output-local coordinates, supports hover, Tab and Escape, and requests drop on left-button release over a valid slot. Home Manager binds it to SUPER+SHIFT+S by default when engine.enable is true; set engine.interactionBinding = null to opt out. This is a modal selector, not yet an interception of the existing SUPER+mouse drag. The Tk prototype remains available for comparison. Native surface build, input and focus restoration require verification.
